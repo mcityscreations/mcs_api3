@@ -8,7 +8,10 @@ import { KeywordsRepository } from '../repository/keywords.repository.js';
 import type {
 	IReadAdminKeywordDto,
 	IReadPublicKeywordDto,
+	ICreateKeyword,
 } from '../schemas/keywords.schemas.js';
+import { CreateKeywordSchema } from '../schemas/keywords.schemas.js';
+
 import { LanguageParamSchema } from '../../languages/schemas/languages.schemas.js';
 
 @Injectable()
@@ -77,5 +80,26 @@ export class KeywordsService {
 			throw new NotFoundError('[ Keywords Service ] No keywords found');
 		}
 		return keywords;
+	}
+
+	public async create(data: ICreateKeyword): Promise<IReadPublicKeywordDto> {
+		const parsedData = CreateKeywordSchema.safeParse(data);
+		if (!parsedData.success) {
+			throw new ValidationError(
+				'[ Keywords Service ] Invalid keyword data format',
+			);
+		}
+		const keyword = await this.keywordsRepository.create(parsedData.data);
+		console.log('Created keyword ID:', keyword);
+		if (!keyword) {
+			throw new NotFoundError('[ Keywords Service ] Failed to create keyword');
+		}
+		const keywordData = await this.findOnei18n(keyword, 'fr');
+		if (!keywordData) {
+			throw new NotFoundError(
+				'[ Keywords Service ] Failed to retrieve created keyword',
+			);
+		}
+		return keywordData;
 	}
 }
