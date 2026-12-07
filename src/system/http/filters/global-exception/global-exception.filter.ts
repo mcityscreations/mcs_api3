@@ -12,6 +12,16 @@ import { isNestHttpException } from '../../../../common/validators/error.validat
 import { WinstonLoggerService } from '../../../logger/logger-service/winston-logger.service.js';
 import { DOMAIN_ERROR_HTTP_MAP } from '../../../errors/map.error.js';
 
+function getHttpExceptionMessage(res: unknown): string | string[] {
+	if (typeof res === 'object' && res !== null && 'message' in res) {
+		const msgValue = res.message;
+		return Array.isArray(msgValue) || typeof msgValue === 'string'
+			? (msgValue as string | string[])
+			: JSON.stringify(res);
+	}
+	return typeof res === 'string' ? res : 'Internal Server Error';
+}
+
 @Catch()
 export class GlobalExceptionFilter implements ExceptionFilter {
 	constructor(private readonly logger: WinstonLoggerService) {}
@@ -33,19 +43,7 @@ export class GlobalExceptionFilter implements ExceptionFilter {
 		// Handle NestJS HTTP exceptions
 		if (isNestHttpException(exception)) {
 			status = exception.getStatus();
-			const res = exception.getResponse();
-
-			// Extract the message properly, whether it's in an object or not
-			if (typeof res === 'object' && res !== null && 'message' in res) {
-				const msgValue = (res as Record<string, unknown>).message;
-				// Preserves string arrays (ex: errors of DTO ValidationPipe)
-				message =
-					Array.isArray(msgValue) || typeof msgValue === 'string'
-						? (msgValue as string | string[])
-						: JSON.stringify(res);
-			} else if (typeof res === 'string') {
-				message = res;
-			}
+			message = getHttpExceptionMessage(exception.getResponse());
 			const logMessage = Array.isArray(message) ? message.join(', ') : message;
 			this.logger.error(
 				`HTTP Route Error: ${request.method} ${request.url} - Status: ${status} - Error: ${logMessage}`,

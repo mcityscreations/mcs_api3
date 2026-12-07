@@ -18,5 +18,5 @@ export const numberOrNullFromPrestashopSchema = z.preprocess((val) => {
 		return null;
 	}
 	const parsed = Number(val);
-	return isNaN(parsed) ? null : parsed;
+	return Number.isNaN(parsed) ? null : parsed;
 }, z.number().nullable().optional());
