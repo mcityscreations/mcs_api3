@@ -337,7 +337,7 @@ export class PrestashopAdapter extends StoreAdapter {
 			);
 		}
 
-		const fetchCustomerFromPrestaShop = async (
+		const fetchCustomerFromPrestaShop = (
 			id: number,
 		): Promise<AxiosResponse<string>> => {
 			return axios.get<string>(`${this.apiEndpoint}/customers/${id}`, {
@@ -546,7 +546,7 @@ export class PrestashopAdapter extends StoreAdapter {
 
 		let paymentsData: AxiosResponse<string>;
 
-		const fetchLastPaymentsData = async () => {
+		const fetchLastPaymentsData = () => {
 			return axios.get<string>(`${this.apiEndpoint}/order_payments`, {
 				params: {
 					['filter[id]']: `[${nextPaymentID}, 999999]`,

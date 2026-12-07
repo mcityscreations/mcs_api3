@@ -7,7 +7,7 @@ import type {
 
 @Injectable()
 export class PaymentRepository {
-	private basePaymentRequest = `
+	private readonly basePaymentRequest = `
     SELECT
         ap.id_public AS "id_payment",
         ai.id_public AS "id_invoice",

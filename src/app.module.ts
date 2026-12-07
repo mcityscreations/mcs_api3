@@ -4,14 +4,15 @@ import {
 	MiddlewareConsumer,
 	RequestMethod,
 } from '@nestjs/common';
-//import { BullBoardModule } from '@bull-board/nestjs';
-//import { ExpressAdapter } from '@bull-board/express';
+import { BullBoardModule } from '@bull-board/nestjs';
+import { ExpressAdapter } from '@bull-board/express';
 import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
 import { APP_GUARD } from '@nestjs/core';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
-import { ConfigModule } from '@nestjs/config';
+import { ConfigModule, ConfigService } from '@nestjs/config';
 import { ScheduleModule } from '@nestjs/schedule';
+import type { NextFunction, Request, Response } from 'express';
 
 // Middlewares
 import { CorrelationIdMiddleware } from './system/middlewares/correlation-id.middleware.js';
@@ -24,6 +25,20 @@ import { StoresModule } from './modules/stores/stores.module.js';
 import { AccountingModule } from './modules/accounting/accounting.module.js';
 
 const envFile = process.env.NODE_ENV === 'production' ? '.env.prod' : '.env';
+
+export function bullBoardOptions(configService: ConfigService) {
+	return {
+		route: '/queues',
+		adapter: ExpressAdapter,
+		middleware: (_req: Request, res: Response, next: NextFunction) => {
+			if (configService.get<string>('NODE_ENV') !== 'development') {
+				res.sendStatus(404);
+				return;
+			}
+			next();
+		},
+	};
+}
 
 @Module({
 	imports: [
@@ -43,13 +58,10 @@ const envFile = process.env.NODE_ENV === 'production' ? '.env.prod' : '.env';
 		ContentModule,
 		StoresModule,
 		AccountingModule,
-		// Delete on production, this is only for testing purposes
-		/*
-		BullBoardModule.forRoot({
-			route: '/queues',
-			adapter: ExpressAdapter,
+		BullBoardModule.forRootAsync({
+			inject: [ConfigService],
+			useFactory: bullBoardOptions,
 		}),
-		*/
 	],
 	controllers: [AppController],
 	providers: [
