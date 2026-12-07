@@ -1,28 +1,26 @@
 // src/modules/content/taxonomy/keywords/schemas/keywords.schemas.ts
 import z from 'zod';
 import { I18nSchema } from '../../../../../common/schemas/i18n.schema.js';
+import { LanguageParamSchema } from '../../languages/schemas/languages.schemas.js';
 
 // Schema for creating a new keyword
-export const CreateKeywordSchema = z.object({
-	name: z
-		.array(
-			z.object({
-				idLanguage: z.uuidv7().describe('Unique identifier for the language'),
-				value: z
-					.string()
-					.min(1)
-					.max(100)
-					.describe('Value of the keyword in the specified language'),
-				slug: z
-					.string()
-					.min(1)
-					.max(100)
-					.describe('Slug of the keyword in the specified language'),
-			}),
-		)
-		.min(1),
-});
-export type ICreateKeywordDto = z.infer<typeof CreateKeywordSchema>;
+export const CreateKeywordSchema = z.array(
+	z.object({
+		idLanguage: LanguageParamSchema.describe('ISO 639-1 language code'),
+		value: z
+			.string()
+			.min(1)
+			.max(100)
+			.describe('Value of the keyword in the specified language'),
+		slug: z
+			.string()
+			.min(1)
+			.max(100)
+			.describe('Slug of the keyword in the specified language'),
+	}),
+);
+
+export type ICreateKeyword = z.infer<typeof CreateKeywordSchema>;
 
 const MetadataSchema = z.object({
 	createdAt: z
