@@ -4,6 +4,7 @@ import { PostgreSQLService } from '../../../../../system/database/postgresql/pos
 import type {
 	IReadAdminKeywordDto,
 	IReadPublicKeywordDto,
+	ICreateKeyword,
 } from '../schemas/keywords.schemas.js';
 
 @Injectable()
@@ -117,5 +118,49 @@ export class KeywordsRepository {
 			'standard',
 		);
 		return result.length > 0 ? result : null;
+	}
+
+	public async create(payload: ICreateKeyword): Promise<string | null> {
+		const query = `
+        WITH payload (id_language, value, slug) AS (
+            SELECT
+                x."idLanguage",
+                x.value,
+                x.slug
+            FROM jsonb_to_recordset($1::jsonb) AS x(
+                "idLanguage" text,
+                value text,
+                slug text
+            )
+        ),
+        inserted_keyword AS (
+            INSERT INTO taxonomy.keyword (title)
+            SELECT p.value
+            FROM payload p
+            WHERE p.id_language = 'en'
+            LIMIT 1
+            RETURNING id_keyword, id_public
+        ),
+        
+        inserted_i18n AS (
+            INSERT INTO taxonomy.keyword_i18n (id_keyword, id_language, title, slug)
+            SELECT
+                ik.id_keyword,
+                p.id_language,
+                p.value,
+                p.slug
+            FROM inserted_keyword ik
+            CROSS JOIN payload p
+            RETURNING id_keyword
+        )
+        SELECT id_public
+        FROM inserted_keyword;
+        `;
+		const result = await this.dbService.execute<{ id_public: string }>(
+			query,
+			[JSON.stringify(payload)],
+			'standard',
+		);
+		return result.length > 0 ? result[0].id_public : null;
 	}
 }
