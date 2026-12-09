@@ -12,8 +12,8 @@ export function mapPrestashopInvoiceToMcitysInvoice(
 	prestashopInvoice: IPrestashopInvoice,
 	prestashopMainOrderData: IPrestashopOrder,
 	prestashopOrderDetails: IPrestashopOrderDetailsNormalized,
-	invoiceType: 'invoice' | 'credit_note' | 'proforma' = 'invoice',
 	modifiedData: { addressID: string; customerID: string; emailID: string },
+	invoiceType: 'invoice' | 'credit_note' | 'proforma' = 'invoice',
 ): ICreateMcitysInvoice {
 	// Secure parsing of invoice totals with fallback to 0 if values are missing or invalid
 	const invoiceTaxIncl = Number(prestashopInvoice.total_paid_tax_incl ?? 0);

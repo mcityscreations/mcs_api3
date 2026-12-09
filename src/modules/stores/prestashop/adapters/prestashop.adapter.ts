@@ -1,6 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import axios, { AxiosError } from 'axios';
-import { AxiosResponse } from 'node_modules/axios/index.cjs';
+import axios, { AxiosError, AxiosResponse } from 'axios';
 import {
 	InternalError,
 	BadRequestError,

@@ -10,8 +10,10 @@ import { TransactionManager } from '../../../../../system/database/postgresql/tr
 import { CategoriesService } from '../../../taxonomy/categories/categories.service.js';
 import { TechniquesService } from '../../../taxonomy/techniques/techniques.service.js';
 import { SubjectService } from '../../../taxonomy/subject/service/subject.service.js';
-import { ICreateArtwork } from '../../schemas/create-artwork.schema.js';
-import { CreateArtworkSchema } from '../../schemas/create-artwork.schema.js';
+import {
+	CreateArtworkSchema,
+	type ICreateArtwork,
+} from '../../schemas/create-artwork.schema.js';
 import { ArtworksRepository } from '../../repository/artworks.repository.js';
 import { KeywordsService } from '../../../taxonomy/keywords/service/keywords.service.js';
 import { LanguagesService } from '../../../taxonomy/languages/languages.service.js';

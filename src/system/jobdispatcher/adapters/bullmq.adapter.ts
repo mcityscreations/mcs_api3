@@ -12,7 +12,7 @@ import type { IMessageEnvelope } from '../../common/contracts/base-event.contrac
 @Injectable()
 export class BullMqAdapter extends JobDispatcher {
 	// Dynamically cache queues to avoid querying ModuleRef for every message
-	private queuesCache = new Map<string, Queue>();
+	private readonly queuesCache = new Map<string, Queue>();
 
 	constructor(
 		private readonly moduleRef: ModuleRef,
