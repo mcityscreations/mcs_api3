@@ -38,18 +38,19 @@ LEFT JOIN content.country country ON country.id_country = po.registration_countr
 --
 
 CREATE MATERIALIZED VIEW search.v_artwork_full_detail AS
- SELECT a.id_public AS id_artwork,
+ SELECT a.id_public AS id,
     a.reference,
     at.title,
     at.id_language,
     jsonb_build_object('id', art.id_public, 'name', (((pid.firstname)::text || ' '::text) || (pid.lastname)::text)) AS artist,
     a.release_date,
-    jsonb_build_object('id', c.id_public, 'title', ct.title, 'relative_path', scm.relative_path) AS category,
-    jsonb_build_object('id', t.id_public, 'title', tt.title, 'relative_path', stm.relative_path) AS technique,
+    jsonb_build_object('id', c.id_public, 'title', ct.title, 'slug', scm.slug, 'relative_path', scm.relative_path) AS category,
+    jsonb_build_object('id', t.id_public, 'title', tt.title, 'slug', stm.slug, 'relative_path', stm.relative_path) AS technique,
+    jsonb_build_object('id', s.id_public, 'title', st.title, 'slug', ssm.slug, 'relative_path', ssm.relative_path) AS subject,
     ( SELECT jsonb_build_object('width', d.width, 'height', d.height, 'depth', d.depth) AS jsonb_build_object
            FROM content.artwork_dimensions d
           WHERE (d.id_artwork = a.id_artwork)) AS dimensions,
-    a.is_for_sale,
+    a.is_for_sale as "isForSale",
     at.description,
     ( SELECT jsonb_agg(jsonb_build_object('id_media', p.id_media_public, 'image_rank', p.rank, 'id_image_size', m.id_image_size, 'width', m.width, 'height', m.height, 'file_size', m.file_size, 'url', m.storage_key) ORDER BY p.rank) AS jsonb_agg
            FROM (content.artwork_media p
@@ -58,7 +59,7 @@ CREATE MATERIALIZED VIEW search.v_artwork_full_detail AS
     ( SELECT jsonb_agg(artwork_colors.hexadecimal) AS jsonb_agg
            FROM content.artwork_colors
           WHERE (artwork_colors.id_artwork = a.id_artwork)) AS colors,
-    ( SELECT jsonb_agg(jsonb_build_object('id', k.id_public, 'title', kt.title)) AS jsonb_agg
+    ( SELECT jsonb_agg(jsonb_build_object('id', k.id_public, 'title', kt.title, 'slug', kt.slug)) AS jsonb_agg
            FROM ((content.artwork_keywords akp
              JOIN taxonomy.keyword k ON ((akp.id_keyword = k.id_keyword)))
              JOIN taxonomy.keyword_i18n kt ON ((k.id_keyword = kt.id_keyword)))
@@ -67,13 +68,17 @@ CREATE MATERIALIZED VIEW search.v_artwork_full_detail AS
      JOIN content.artwork_i18n at ON ((a.id_artwork = at.id_artwork)))
      JOIN content.artist art ON ((a.id_artist = art.id_artist)))
      JOIN content.people_individual_detail pid ON ((art.id_person = pid.id_person)))
+     JOIN taxonomy.subject s ON ((a.id_subject = s.id_subject))
+     JOIN taxonomy.subject_i18n st ON (((s.id_subject = st.id_subject) AND (st.id_language = at.id_language)))
      JOIN taxonomy.category c ON ((a.id_category = c.id_category)))
      JOIN taxonomy.category_i18n ct ON (((c.id_category = ct.id_category) AND (ct.id_language = at.id_language))))
      JOIN content.artwork_techniques atc ON ((a.id_artwork = atc.id_artwork)))
      JOIN taxonomy.technique t ON ((atc.id_technique = t.id_technique)))
      JOIN taxonomy.technique_i18n tt ON (((t.id_technique = tt.id_technique) AND (tt.id_language = at.id_language))))
      JOIN seo.category_metadata scm ON (((c.id_category = scm.id_category) AND (scm.id_language = at.id_language))))
-     JOIN seo.technique_metadata stm ON (((t.id_technique = stm.id_technique) AND (stm.id_language = at.id_language))))
+     JOIN seo.technique_metadata stm ON (((t.id_technique = stm.id_technique) AND (stm.id_language = at.id_language)))
+     JOIN seo.subject_metadata ssm ON (((s.id_subject = ssm.id_subject) AND (ssm.id_language = at.id_language))))
+     
   WITH NO DATA;
 
 
