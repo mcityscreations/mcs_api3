@@ -38,7 +38,7 @@ LEFT JOIN content.country country ON country.id_country = po.registration_countr
 --
 
 CREATE MATERIALIZED VIEW search.v_artwork_full_detail AS
- SELECT a.id_public AS id,
+ SELECT a.id_public AS id_artwork,
     a.reference,
     at.title,
     at.id_language,

@@ -3,6 +3,7 @@ import { PostgreSQLService } from '../../../../system/database/postgresql/postgr
 import type { PoolClient } from 'pg';
 import { ICreateArtwork } from '../schemas/create-artwork.schema.js';
 import { ICreateArtworkI18n } from '../schemas/create-i18n.schema.js';
+import type { IArtwork } from '../schemas/read-artwork.schema.js';
 
 @Injectable()
 export class ArtworksRepository {
@@ -92,5 +93,43 @@ export class ArtworksRepository {
 		await this.dbService.execute(sqlRequest, [JSON.stringify(i18nPayload)]);
 
 		return true;
+	}
+
+	public async getArtwork(
+		reference: string, // Reference or UUID depending on isUuid flag
+		idLanguage: string | null,
+		isUuid: boolean,
+	): Promise<IArtwork | null> {
+		const columnName = isUuid ? 'id_public' : 'reference';
+		const sqlRequest = `
+		SELECT
+			COALESCE(lang.id_artwork, en.id_artwork) AS id,
+			COALESCE(lang.reference, en.reference) AS reference,
+			COALESCE(lang.artist, en.artist) AS artist,
+			COALESCE(lang.category, en.category) AS category,
+			COALESCE(lang.technique, en.technique) AS techniques,
+			COALESCE(lang.subject, en.subject) AS subject,
+			COALESCE(lang.title, en.title) AS title,
+			COALESCE(lang.description, en.description) AS description,
+			COALESCE(lang.release_date, en.release_date) AS "releaseDate",
+			COALESCE(lang.dimensions, en.dimensions) AS dimensions,
+			COALESCE(lang.keywords, en.keywords) AS keywords,
+			COALESCE(lang.colors, en.colors) AS colors,
+			COALESCE(lang.isForSale, en.isForSale) AS "isForSale",
+		FROM search.v_artwork_full_detail en
+		LEFT JOIN search.v_artwork_full_detail lang
+			ON lang.reference = en.reference
+			AND lang.id_language = $2
+		WHERE en.${columnName} = $1::text
+			AND en.id_language = $3;
+		`;
+
+		const result = await this.dbService.execute<IArtwork>(
+			sqlRequest,
+			[reference, idLanguage, 'en'],
+			'standard',
+		);
+
+		return result[0] ?? null;
 	}
 }

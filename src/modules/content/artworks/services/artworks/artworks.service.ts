@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type { ICreateArtworkI18n } from '../../../artworks/schemas/create-i18n.schema.js';
 import { slugGenerator } from '../../../../../common/utils/slugGenerator.utils.js';
+import { isUuidV7 } from '../../../../../common/validators/isuuidv7.validator.js';
 import {
 	ValidationError,
 	NotFoundError,
@@ -129,9 +130,18 @@ export class ArtworksService {
 			return artworkReference.idArtwork;
 		});
 	}
-	/*
-	getArtwork(artworkId: string) {}
 
+	async getArtwork(artworkId: string, languageId: string | null) {
+		if (!artworkId)
+			throw new ValidationError('[ Artwork Service ] Invalid artwork ID');
+		const result = isUuidV7(artworkId)
+			? await this.artworksRepository.getArtwork(artworkId, languageId, true)
+			: await this.artworksRepository.getArtwork(artworkId, languageId, false);
+		if (!result)
+			throw new NotFoundError('[ Artwork Service ] Artwork not found');
+		return result;
+	}
+	/*
 	getArtworksByCategory(categoryId: string) {}
 
 	getArtworksByTechnique(techniqueId: string) {}
