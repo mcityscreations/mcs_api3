@@ -14,6 +14,8 @@ import { TechniquesRepository } from './taxonomy/techniques/techniques.repositor
 import { LanguagesModule } from './taxonomy/languages/languages.module.js';
 import { SubjectModule } from './taxonomy/subject/subject.module.js';
 import { ArtistModule } from './artist/artist.module.js';
+import { SearchModule } from './search/search.module.js';
+import { SeoModule } from './seo/seo.module.js';
 
 /** Module wrapper for content */
 @Module({
@@ -32,6 +34,8 @@ import { ArtistModule } from './artist/artist.module.js';
 		SubjectModule,
 		EntitiesModule,
 		ArtistModule,
+		SeoModule,
+		SearchModule,
 	],
 	providers: [TechniquesRepository],
 })
