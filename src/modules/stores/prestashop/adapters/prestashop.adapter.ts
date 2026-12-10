@@ -7,7 +7,7 @@ import {
 import { WinstonLoggerService } from '../../../../system/logger/logger-service/winston-logger.service.js';
 import { getErrorMessage } from '../../../../common/utils/error.utils.js';
 import { xmlValidator } from '../../../../common/validators/xml.validators.js';
-import { IDateFilter } from '../../../../common/dates/datefilter.schema.js';
+import { IDateRangeFilter } from '../../../../common/schemas/dates.schema.js';
 import { StoreAdapter } from '../../interfaces/stores.interface.js';
 import type { IStoreProcessorDto } from '../../schemas/store-processor.dto.js';
 import { StoresRepository } from '../../repository/stores.repository.js';
@@ -253,13 +253,13 @@ export class PrestashopAdapter extends StoreAdapter {
 	}
 
 	async getInvoicesByDatePeriod(
-		dateFilter: IDateFilter,
+		dateFilter: IDateRangeFilter,
 	): Promise<IPrestashopInvoiceList> {
 		// The logic to retrieve invoices from PrestaShop
-		const { startDate, endDate } = dateFilter;
-		if (!startDate || !endDate) {
+		const { startDate, endExclusiveDate } = dateFilter;
+		if (!startDate || !endExclusiveDate) {
 			throw new BadRequestError(
-				`PrestashopAdapter: Please provide a correct startDate and/or endDate value.`,
+				`PrestashopAdapter: Please provide a correct startDate and/or endExclusiveDate value.`,
 			);
 		}
 		try {
@@ -268,7 +268,7 @@ export class PrestashopAdapter extends StoreAdapter {
 				{
 					params: {
 						date_min: startDate,
-						date_max: endDate,
+						date_max: endExclusiveDate,
 					},
 					headers: {
 						Authorization: this.authorizationKey,

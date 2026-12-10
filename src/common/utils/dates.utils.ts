@@ -1,6 +1,7 @@
 import { InternalError } from '../../system/errors/index.js';
 import { DateTime } from 'luxon';
 import { z } from 'zod';
+import { IDateRangeFilter } from '../schemas/dates.schema.js';
 
 /**
  *
@@ -139,4 +140,92 @@ export function addDaysUtc(date: Date, days: number): Date {
 			date.getUTCDate() + days,
 		),
 	);
+}
+
+function toUtcDate(year: number, month: number, day: number): Date | null {
+	if (month < 1 || month > 12 || day < 1 || day > 31) return null;
+	const date = new Date(Date.UTC(year, month - 1, day));
+	if (
+		date.getUTCFullYear() !== year ||
+		date.getUTCMonth() !== month - 1 ||
+		date.getUTCDate() !== day
+	) {
+		return null;
+	}
+	return date;
+}
+
+function formatIsoDate(date: Date): string {
+	return date.toISOString().slice(0, 10);
+}
+
+export function parseDateToken(
+	token: string,
+): { start: Date; endExclusive: Date } | null {
+	const SINGLE_DATE_REGEX = /^(\d{4})(?:-(\d{2})-(\d{2}))?$/;
+	const match = SINGLE_DATE_REGEX.exec(token.trim());
+	if (!match) return null;
+
+	const year = Number(match[1]);
+	if (year < 1000 || year > 9999) return null;
+
+	// Format YYYY -> whole year [YYYY-01-01, (YYYY+1)-01-01[
+	if (!match[2] && !match[3]) {
+		const start = toUtcDate(year, 1, 1);
+		const endExclusive = toUtcDate(year + 1, 1, 1);
+		if (!start || !endExclusive) return null;
+		return { start, endExclusive };
+	}
+
+	// Format YYYY-MM-DD -> whole day [YYYY-MM-DD, (YYYY-MM-DD + 1j)[
+	const month = Number(match[2]);
+	const day = Number(match[3]);
+	const start = toUtcDate(year, month, day);
+	if (!start) return null;
+
+	return {
+		start,
+		endExclusive: addDaysUtc(start, 1),
+	};
+}
+
+/**
+ * @description Parses a date range input string into an IDateRangeFilter object.
+ * Supports single dates (YYYY or YYYY-MM-DD) and ranges (YYYY..YYYY or YYYY-MM-DD..YYYY-MM-DD).
+ * Returns null if the input is invalid.
+ */
+export function parseDateRangeInput(input: string): IDateRangeFilter | null {
+	const trimmed = input.trim();
+	if (!trimmed) return null;
+
+	const parts = trimmed.split('..');
+	if (parts.length > 2) return null;
+
+	// Case 1 : single date or year or unique year (ex. "2025" or "2025-06-15")
+	if (parts.length === 1) {
+		const parsed = parseDateToken(parts[0]);
+		if (!parsed) return null;
+		return {
+			startDate: formatIsoDate(parsed.start),
+			endExclusiveDate: formatIsoDate(parsed.endExclusive),
+		};
+	}
+
+	// Case 2 : range "start..end" (ex. "2023..2025" or "2024-01-01..2024-06-30")
+	const [rawStart, rawEnd] = parts;
+	if (!rawStart.trim() || !rawEnd.trim()) return null;
+
+	const startParsed = parseDateToken(rawStart);
+	const endParsed = parseDateToken(rawEnd);
+	if (!startParsed || !endParsed) return null;
+
+	// Vérifie que la borne de fin n'est pas antérieure à la borne de début
+	if (endParsed.endExclusive.getTime() <= startParsed.start.getTime()) {
+		return null;
+	}
+
+	return {
+		startDate: formatIsoDate(startParsed.start),
+		endExclusiveDate: formatIsoDate(endParsed.endExclusive),
+	};
 }
