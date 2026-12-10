@@ -11,7 +11,7 @@ import {
 	IWeatherScorePayload,
 	WeatherScorePayloadSchema,
 } from './weather.validators.js';
-import { DateService } from '../../../common/dates/dates.service.js';
+import { standardDateFormater } from '../../../common/utils/dates.utils.js';
 
 @Injectable()
 export class WeatherService {
@@ -22,7 +22,6 @@ export class WeatherService {
 		@Inject('OPENWEATHER_PROVIDER')
 		private readonly _openWeatherProvider: OpenWeatherProvider,
 		private readonly _weatherRepository: WeatherRepository,
-		private readonly _dateService: DateService,
 	) {}
 
 	public async getLastHour(): Promise<IWeatherData | null> {
@@ -31,7 +30,7 @@ export class WeatherService {
 		if (!weatherData) return null;
 		// Transforming date to 'DD/MM/YYYY HH:mm' format
 		const dateObject = new Date(weatherData.date);
-		const formattedDate = this._dateService.standardDateFormater(dateObject);
+		const formattedDate = standardDateFormater(dateObject);
 		const newWeatherData: IWeatherData = {
 			date: formattedDate,
 			pressure: weatherData.pressure,
@@ -49,7 +48,7 @@ export class WeatherService {
 		const formattedData: IWeatherData[] = weatherData.map(
 			(item: IWeatherDataRaw) => ({
 				// Formatting date to 'DD/MM/YYYY HH:mm' string format
-				date: this._dateService.standardDateFormater(item.date),
+				date: standardDateFormater(item.date),
 				humidity: item.humidity,
 				pressure: item.pressure,
 				temperature: item.temperature,

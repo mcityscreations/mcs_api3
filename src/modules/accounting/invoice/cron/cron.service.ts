@@ -1,16 +1,12 @@
 import { Injectable } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
 //import axios from 'axios';
-import { DateService } from '../../../../common/dates/dates.service.js';
 import { WinstonLoggerService } from '../../../../system/logger/logger-service/winston-logger.service.js';
 //import { getErrorMessage } from '../../../../common/utils/error.utils.js';
 
 @Injectable()
 export class InvoiceCronService {
-	constructor(
-		private readonly dateService: DateService,
-		private readonly logger: WinstonLoggerService,
-	) {}
+	constructor(private readonly logger: WinstonLoggerService) {}
 
 	// This task will execute the 2nd day of every 2 months at midnight
 	// Ereporting and einvoicing procedures will start September 1st 2026

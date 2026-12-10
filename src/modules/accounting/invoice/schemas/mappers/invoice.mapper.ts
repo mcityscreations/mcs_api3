@@ -2,10 +2,8 @@ import type { ICreateMcitysInvoice } from '../mcitys/invoice.schema.js';
 import type { IPrestashopInvoice } from '../../../../stores/prestashop/schemas/invoices.schema.js';
 import type { IPrestashopOrderDetailsNormalized } from '../../../../stores/prestashop/schemas/order-detail.schema.js';
 import type { IPrestashopOrder } from '../../../../stores/prestashop/schemas/order.schema.js';
-import { DateService } from '../../../../../common/dates/dates.service.js';
+import { stringDateToUtcDate } from '../../../../../common/utils/dates.utils.js';
 import { discountCalculator } from '../../../../../common/utils/discountCalculator.utils.js';
-
-const dateService = new DateService();
 
 /** Mapper function to convert a PrestaShop invoice to a Mcitys invoice */
 export function mapPrestashopInvoiceToMcitysInvoice(
@@ -25,14 +23,10 @@ export function mapPrestashopInvoiceToMcitysInvoice(
 		id_order: prestashopMainOrderData.reference?.toString() ?? 'N/A',
 		source_system: 'prestashop',
 		issue_date: prestashopInvoice.date_add
-			? dateService
-					.stringDateToUtcDate(prestashopInvoice.date_add)
-					.toISOString()
+			? stringDateToUtcDate(prestashopInvoice.date_add).toISOString()
 			: new Date().toISOString(),
 		due_date: prestashopInvoice.date_add
-			? dateService
-					.stringDateToUtcDate(prestashopInvoice.date_add)
-					.toISOString()
+			? stringDateToUtcDate(prestashopInvoice.date_add).toISOString()
 			: new Date().toISOString(),
 		currency: 'EUR',
 		document_type: invoiceType,
@@ -99,9 +93,7 @@ export function mapPrestashopInvoiceToMcitysInvoice(
 				: 'unpaid',
 		payment_direction: invoiceType === 'credit_note' ? 'credit' : 'debit',
 		paid_at: prestashopInvoice.date_add
-			? dateService
-					.stringDateToUtcDate(prestashopInvoice.date_add)
-					.toISOString()
+			? stringDateToUtcDate(prestashopInvoice.date_add).toISOString()
 			: undefined,
 	};
 }

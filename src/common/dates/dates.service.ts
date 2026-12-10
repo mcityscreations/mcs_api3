@@ -129,4 +129,24 @@ export class DateService {
 		// 6. Extracting the JavaScript Date object for PostgreSQL
 		return utcDateTime.toJSDate();
 	}
+
+	public addDaysUtc(date: Date, days: number): Date {
+		return new Date(
+			Date.UTC(
+				date.getUTCFullYear(),
+				date.getUTCMonth(),
+				date.getUTCDate() + days,
+			),
+		);
+	}
+
+	public dateOnlyValidator(date: string): boolean {
+		const datePattern = /^\d{4}-\d{2}-\d{2}$/;
+		return datePattern.test(date.trim());
+	}
+
+	public yearValidator(year: string): boolean {
+		const yearPattern = /^\d{4}$/;
+		return yearPattern.test(year.trim());
+	}
 }
