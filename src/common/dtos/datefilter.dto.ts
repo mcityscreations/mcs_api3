@@ -1,4 +1,4 @@
 import { createZodDto } from 'nestjs-zod';
-import { DateFilterSchema } from './datefilter.schema.js';
+import { DateRangeFilterSchema } from '../schemas/dates.schema.js';
 
-export class DateFilterDto extends createZodDto(DateFilterSchema) {}
+export class DateFilterDto extends createZodDto(DateRangeFilterSchema) {}

@@ -1,5 +1,5 @@
 import { Module } from '@nestjs/common';
-import { ArtworksService } from './services/artworks/artworks.service.js';
+import { ArtworksService } from './services/artworks.service.js';
 import { ArtworksRepository } from './repository/artworks.repository.js';
 import { ArtworksController } from './controller/artworks.controller.js';
 import { TechniquesModule } from '../taxonomy/techniques/techniques.module.js';

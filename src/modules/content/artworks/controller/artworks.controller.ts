@@ -2,6 +2,8 @@ import {
 	Body,
 	Controller,
 	Post,
+	Get,
+	Query,
 	UseGuards,
 	UseInterceptors,
 } from '@nestjs/common';
@@ -10,7 +12,8 @@ import { MandatoryAuthGuard } from '../../../../modules/security/guards/mandator
 import { ThrottlerInterceptor } from '../../../../modules/security/interceptors/throttler/throttler.interceptor.js';
 import { GetUser } from '../../../../common/decorators/get-user.decorator.js';
 import type { ICreateArtwork } from '../schemas/create-artwork.schema.js';
-import { ArtworksService } from '../services/artworks/artworks.service.js';
+import { ArtworksService } from '../services/artworks.service.js';
+import type { ISearchParams } from '../../../../common/schemas/search-params.schema.js';
 
 @Controller('artworks')
 export class ArtworksController {
@@ -27,6 +30,13 @@ export class ArtworksController {
 	) {
 		console.log('Adding artwork for user:', username);
 		return this.artworksService.addArtwork(username, artworkPayload);
+	}
+
+	@ApiOperation({ summary: 'Get all artworks' })
+	@ApiOkResponse({ description: 'List of artworks retrieved successfully' })
+	@Get()
+	getAllArtworks(@Query() params: ISearchParams) {
+		return this.artworksService.findAll(params);
 	}
 
 	/*

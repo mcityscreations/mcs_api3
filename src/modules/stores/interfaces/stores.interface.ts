@@ -1,4 +1,4 @@
-import { IDateFilter } from '../../../common/dates/datefilter.schema.js';
+import { IDateRangeFilter } from '../../../common/schemas/dates.schema.js';
 
 export abstract class StoreAdapter {
 	abstract uploadProduct(): void;
@@ -13,5 +13,7 @@ export abstract class StoreAdapter {
 	): Promise<unknown>;
 
 	abstract getLastInvoices(): Promise<unknown>;
-	abstract getInvoicesByDatePeriod(dateFilter: IDateFilter): Promise<unknown>;
+	abstract getInvoicesByDatePeriod(
+		dateFilter: IDateRangeFilter,
+	): Promise<unknown>;
 }

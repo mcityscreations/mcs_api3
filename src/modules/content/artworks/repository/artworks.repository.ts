@@ -4,6 +4,8 @@ import type { PoolClient } from 'pg';
 import { ICreateArtwork } from '../schemas/create-artwork.schema.js';
 import { ICreateArtworkI18n } from '../schemas/create-i18n.schema.js';
 import type { IArtwork } from '../schemas/read-artwork.schema.js';
+import type { ISearchParams } from '../../../../common/schemas/search-params.schema.js';
+import { queryBuilder } from './query.builder.js';
 
 @Injectable()
 export class ArtworksRepository {
@@ -95,7 +97,7 @@ export class ArtworksRepository {
 		return true;
 	}
 
-	public async getArtwork(
+	public async findOne(
 		reference: string, // Reference or UUID depending on isUuid flag
 		idLanguage: string | null,
 		isUuid: boolean,
@@ -131,5 +133,10 @@ export class ArtworksRepository {
 		);
 
 		return result[0] ?? null;
+	}
+
+	public async findAll(payload: ISearchParams): Promise<IArtwork[]> {
+		const { query: sqlRequest, params } = queryBuilder(payload);
+		return this.dbService.execute<IArtwork>(sqlRequest, params, 'standard');
 	}
 }

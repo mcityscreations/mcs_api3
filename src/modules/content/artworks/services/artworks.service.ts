@@ -1,24 +1,28 @@
 import { Injectable } from '@nestjs/common';
-import type { ICreateArtworkI18n } from '../../../artworks/schemas/create-i18n.schema.js';
-import { slugGenerator } from '../../../../../common/utils/slugGenerator.utils.js';
-import { isUuidV7 } from '../../../../../common/validators/isuuidv7.validator.js';
+import type { ICreateArtworkI18n } from '../schemas/create-i18n.schema.js';
+import { slugGenerator } from '../../../../common/utils/slugGenerator.utils.js';
+import { isUuidV7 } from '../../../../common/validators/isuuidv7.validator.js';
 import {
 	ValidationError,
 	NotFoundError,
-} from '../../../../../system/errors/index.js';
-import { TransactionManager } from '../../../../../system/database/postgresql/transactions/transaction-manager.service.js';
-import { CategoriesService } from '../../../taxonomy/categories/categories.service.js';
-import { TechniquesService } from '../../../taxonomy/techniques/techniques.service.js';
-import { SubjectService } from '../../../taxonomy/subject/service/subject.service.js';
+} from '../../../../system/errors/index.js';
+import { TransactionManager } from '../../../../system/database/postgresql/transactions/transaction-manager.service.js';
+import { CategoriesService } from '../../taxonomy/categories/categories.service.js';
+import { TechniquesService } from '../../taxonomy/techniques/techniques.service.js';
+import { SubjectService } from '../../taxonomy/subject/service/subject.service.js';
 import {
 	CreateArtworkSchema,
 	type ICreateArtwork,
-} from '../../schemas/create-artwork.schema.js';
-import { ArtworksRepository } from '../../repository/artworks.repository.js';
-import { KeywordsService } from '../../../taxonomy/keywords/service/keywords.service.js';
-import { LanguagesService } from '../../../taxonomy/languages/languages.service.js';
-import { UsersService } from '../../../../identity/users/users.service.js';
-import { ArtistService } from '../../../artist/service/artist.service.js';
+} from '../schemas/create-artwork.schema.js';
+import { ArtworksRepository } from '../repository/artworks.repository.js';
+import { KeywordsService } from '../../taxonomy/keywords/service/keywords.service.js';
+import { LanguagesService } from '../../taxonomy/languages/languages.service.js';
+import { UsersService } from '../../../identity/users/users.service.js';
+import { ArtistService } from '../../artist/service/artist.service.js';
+import {
+	SearchParamsSchema,
+	type ISearchParams,
+} from '../../../../common/schemas/search-params.schema.js';
 
 @Injectable()
 export class ArtworksService {
@@ -133,23 +137,28 @@ export class ArtworksService {
 		});
 	}
 
-	async getArtwork(artworkId: string, languageId: string | null) {
+	public async findOne(artworkId: string, languageId: string | null) {
 		if (!artworkId)
 			throw new ValidationError('[ Artwork Service ] Invalid artwork ID');
+		const parsedLanguageId = languageId ? languageId : 'en';
 		const result = isUuidV7(artworkId)
-			? await this.artworksRepository.getArtwork(artworkId, languageId, true)
-			: await this.artworksRepository.getArtwork(artworkId, languageId, false);
+			? await this.artworksRepository.findOne(artworkId, parsedLanguageId, true)
+			: await this.artworksRepository.findOne(
+					artworkId,
+					parsedLanguageId,
+					false,
+				);
 		if (!result)
 			throw new NotFoundError('[ Artwork Service ] Artwork not found');
 		return result;
 	}
-	/*
-	getArtworksByCategory(categoryId: string) {}
 
-	getArtworksByTechnique(techniqueId: string) {}
-
-	getArtworksBySubject(subjectId: string) {}
-
-	getArtworksByKeyword(keywordId: string) {}
-*/
+	public async findAll(searchParams: ISearchParams) {
+		const parsedParams = SearchParamsSchema.safeParse(searchParams);
+		if (!parsedParams.success)
+			throw new ValidationError(
+				'[ Artwork Service ] Invalid search parameters',
+			);
+		return this.artworksRepository.findAll(parsedParams.data);
+	}
 }

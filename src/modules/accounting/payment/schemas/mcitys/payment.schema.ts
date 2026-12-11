@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { currenciesEnum } from '../../../currency/schemas/currency.enum.js';
-import { UtcDateSchema } from '../../../../../common/dates/utcDate.schema.js';
+import { UtcDateSchema } from '../../../../../common/schemas/dates.schema.js';
 
 export const McitysPaymentSchema = z.object({
 	id_payment: z.uuidv7(),
