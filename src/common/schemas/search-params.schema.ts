@@ -66,7 +66,8 @@ export const SearchParamsSchema = z
 			.describe('Limit for pagination.'),
 		lang: z
 			.enum(['en', 'fr'])
-			.default('en')
+			.nullable()
+			.optional()
 			.describe('Language for the search query.'),
 	})
 	.superRefine((data, ctx) => {
