@@ -40,7 +40,11 @@ export const FILTER_STRATEGIES: Record<FilterKey, FilterStrategy> = {
 		buildClause: (value, idx) => {
 			const list = Array.isArray(value) ? value : [value];
 			return {
-				clause: `technique ->> 'slug' = ANY($${idx}::text[])`,
+				clause: `EXISTS (
+					SELECT 1
+					FROM jsonb_array_elements(COALESCE(techniques, '[]'::jsonb)) AS tech
+					WHERE tech ->> 'slug' = ANY($${idx}::text[])
+				)`,
 				param: list,
 			};
 		},
@@ -116,7 +120,8 @@ export function queryBuilder(payload: ISearchParams) {
 	}
 	const selectBlock = `
 		SELECT
-		 id_artwork AS id, title, release_date
+		 id_artwork AS id, title, release_date,
+		 COUNT(*) OVER() AS total_count
 		FROM search.v_artwork_full_detail
 	`;
 	const clauses: string[] = [];
