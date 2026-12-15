@@ -336,7 +336,7 @@ export class PrestashopAdapter extends StoreAdapter {
 			);
 		}
 
-		const fetchCustomerFromPrestaShop = async (
+		const fetchCustomerFromPrestaShop = (
 			id: number,
 		): Promise<AxiosResponse<string>> => {
 			return axios.get<string>(`${this.apiEndpoint}/customers/${id}`, {
@@ -356,7 +356,7 @@ export class PrestashopAdapter extends StoreAdapter {
 				const axiosError = error as AxiosError;
 
 				// 2. If the customer no longer exists (404), fall back to ID 1 (Anonymous)
-				if (axiosError?.response && axiosError.response.status === 404) {
+				if (axiosError?.response?.status === 404) {
 					this.logger.warn(
 						`Customer ID ${customerID} not found (404). Falling back to anonymous customer (ID: 1).`,
 					);
@@ -545,7 +545,7 @@ export class PrestashopAdapter extends StoreAdapter {
 
 		let paymentsData: AxiosResponse<string>;
 
-		const fetchLastPaymentsData = async () => {
+		const fetchLastPaymentsData = () => {
 			return axios.get<string>(`${this.apiEndpoint}/order_payments`, {
 				params: {
 					['filter[id]']: `[${nextPaymentID}, 999999]`,
@@ -564,7 +564,7 @@ export class PrestashopAdapter extends StoreAdapter {
 				const axiosError = error as AxiosError;
 
 				// 2. If no payments recorded (404), return an empty array
-				if (axiosError?.response && axiosError.response.status === 404) {
+				if (axiosError?.response?.status === 404) {
 					this.logger.warn(
 						`Payments starting from ID ${nextPaymentID} not found (404). Returning empty array.`,
 					);

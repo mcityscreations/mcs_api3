@@ -13,7 +13,7 @@ const CreateArtworkSchema = z.object({
 		.string()
 		.regex(/^\d{4}-\d{2}-\d{2}$/, 'The date format must be YYYY-MM-DD')
 		.transform((dateString) => new Date(dateString))
-		.refine((date) => !isNaN(date.getTime()), {
+		.refine((date) => !Number.isNaN(date.getTime()), {
 			message: 'Invalid date',
 		}),
 	dimensions: DimensionsSchema,

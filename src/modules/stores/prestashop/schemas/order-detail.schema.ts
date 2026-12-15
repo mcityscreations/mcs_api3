@@ -103,8 +103,8 @@ export const PrestashopOrderItemSchema = z.object({
 	product_upc: z.string().nullable().optional(),
 	product_mpn: z.string().nullable().optional(),
 	product_weight: z.preprocess((val) => {
-		const parsed = parseFloat(val as string);
-		return isNaN(parsed) ? 0 : parsed * 1000;
+		const parsed = Number.parseFloat(val as string);
+		return Number.isNaN(parsed) ? 0 : parsed * 1000;
 	}, z.number().nullable().optional()), // Weight converted from kilos to grams
 
 	// Quantities (Converted to strict Integers)
