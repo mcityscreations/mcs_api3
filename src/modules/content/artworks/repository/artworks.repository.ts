@@ -5,6 +5,7 @@ import { ICreateArtwork } from '../schemas/create-artwork.schema.js';
 import { ICreateArtworkI18n } from '../schemas/create-i18n.schema.js';
 import type { IArtwork } from '../schemas/read-artwork.schema.js';
 import type { ISearchParams } from '../../../../common/schemas/search-params.schema.js';
+import type { ISearchResult } from '../../../../common/schemas/search-result.schema.js';
 import { queryBuilder } from './query.builder.js';
 
 @Injectable()
@@ -135,8 +136,12 @@ export class ArtworksRepository {
 		return result[0] ?? null;
 	}
 
-	public async findAll(payload: ISearchParams): Promise<IArtwork[]> {
+	public async findAll(payload: ISearchParams): Promise<ISearchResult[]> {
 		const { query: sqlRequest, params } = queryBuilder(payload);
-		return this.dbService.execute<IArtwork>(sqlRequest, params, 'standard');
+		return this.dbService.execute<ISearchResult>(
+			sqlRequest,
+			params,
+			'standard',
+		);
 	}
 }

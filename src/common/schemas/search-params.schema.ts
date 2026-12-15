@@ -47,7 +47,7 @@ export const SearchParamsSchema = z
 			.describe('Inclusive end date in YYYY or YYYY-MM-DD format.'),
 		orderBy: z.string().default('date').describe('Field to order by.'),
 		sortDirection: z
-			.enum(['asc', 'desc'])
+			.enum(['asc', 'desc', 'ASC', 'DESC'])
 			.transform((val) => val.toUpperCase())
 			.default('DESC')
 			.describe('Order by ascending or descending.'),

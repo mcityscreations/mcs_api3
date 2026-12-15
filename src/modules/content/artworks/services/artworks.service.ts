@@ -7,6 +7,7 @@ import {
 	NotFoundError,
 } from '../../../../system/errors/index.js';
 import { TransactionManager } from '../../../../system/database/postgresql/transactions/transaction-manager.service.js';
+import { UrlsService } from '../../../../system/urls/urls.service.js';
 import { CategoriesService } from '../../taxonomy/categories/categories.service.js';
 import { TechniquesService } from '../../taxonomy/techniques/techniques.service.js';
 import { SubjectService } from '../../taxonomy/subject/service/subject.service.js';
@@ -23,6 +24,7 @@ import {
 	SearchParamsSchema,
 	type ISearchParams,
 } from '../../../../common/schemas/search-params.schema.js';
+import { calculateNbPages } from '../../../../common/utils/calculateNbPages.utils.js';
 
 @Injectable()
 export class ArtworksService {
@@ -36,6 +38,7 @@ export class ArtworksService {
 		private readonly languagesService: LanguagesService,
 		private readonly userService: UsersService,
 		private readonly artistService: ArtistService,
+		private readonly urlsService: UrlsService,
 	) {}
 
 	public async addArtwork(username: string, artworkPayload: ICreateArtwork) {
@@ -159,6 +162,59 @@ export class ArtworksService {
 			throw new ValidationError(
 				'[ Artwork Service ] Invalid search parameters',
 			);
-		return this.artworksRepository.findAll(parsedParams.data);
+		const results = await this.artworksRepository.findAll(parsedParams.data);
+		const totalItems = Number.parseInt(String(results[0].totalCount), 10);
+		const totalPages = calculateNbPages(totalItems, parsedParams.data.limit);
+		const previousPage = generatePageUrl(parsedParams.data, false, totalPages);
+		const nextPage = generatePageUrl(parsedParams.data, true, totalPages);
+		const finalResults = results.map((result) => ({
+			id: result.id,
+			reference: result.reference,
+			title: result.title,
+			releaseDate: result.releaseDate,
+		}));
+
+		return {
+			results: finalResults,
+			metaData: {
+				nbResults: totalItems,
+				nbPages: totalPages,
+				currentPage: parsedParams.data.page,
+				limit: parsedParams.data.limit,
+				previousPage:
+					parsedParams.data.page > 1
+						? this.urlsService.getAPIUrl() + '/artworks?' + previousPage
+						: null,
+				nextPage:
+					parsedParams.data.page < totalPages
+						? this.urlsService.getAPIUrl() + '/artworks?' + nextPage
+						: null,
+			},
+		};
+		return results;
 	}
+}
+
+function generatePageUrl(
+	searchParams: ISearchParams,
+	isNextPage: boolean,
+	totalPages: number,
+): string {
+	const searchParamsArray = Object.entries(searchParams);
+	const queryString = searchParamsArray
+		.map(([key, value]) => {
+			if (key == 'page' && isNextPage) {
+				const currentPage = Number.parseInt(String(value), 10);
+				const newPage = currentPage < totalPages ? currentPage + 1 : null;
+				return `${key}=${newPage}`;
+			} else if (key == 'page' && !isNextPage) {
+				const currentPage = Number.parseInt(String(value), 10);
+				const newPage = currentPage > 1 ? currentPage - 1 : null;
+				return `${key}=${newPage}`;
+			} else {
+				return `${key}=${String(value)}`;
+			}
+		})
+		.join('&');
+	return queryString;
 }

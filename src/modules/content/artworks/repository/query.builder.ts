@@ -120,8 +120,8 @@ export function queryBuilder(payload: ISearchParams) {
 	}
 	const selectBlock = `
 		SELECT
-		 id_artwork AS id, title, release_date,
-		 COUNT(*) OVER() AS total_count
+		 id_artwork AS id, reference, title, release_date AS "releaseDate",
+		 COUNT(*) OVER() AS "totalCount"
 		FROM search.v_artwork_full_detail
 	`;
 	const clauses: string[] = [];
