@@ -62,11 +62,11 @@ describe('PrestashopAdapter - getLastInvoices', () => {
 		storesRepository = module.get(StoresRepository);
 
 		// Configuration des propriétés privées / membres du service si nécessaire
-		(service as any).apiEndpoint = 'https://api.prestashop.com';
-		(service as any).authorizationKey = 'Basic XYZ123';
-		(service as any).logger = {
+		Reflect.set(service, 'apiEndpoint', 'https://api.prestashop.com');
+		Reflect.set(service, 'authorizationKey', 'Basic XYZ123');
+		Reflect.set(service, 'logger', {
 			error: jest.fn(),
-		};
+		});
 
 		jest.clearAllMocks();
 	});
