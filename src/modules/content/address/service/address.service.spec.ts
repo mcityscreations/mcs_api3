@@ -78,9 +78,11 @@ describe('AddressService', () => {
 	});
 
 	it('should throw an error when address payload has a wrong structure', async () => {
-		await expect(service.saveAddress(undefined as any)).rejects.toThrow(
-			ValidationError,
-		);
+		await expect(
+			service.saveAddress(
+				undefined as unknown as Parameters<AddressService['saveAddress']>[0],
+			),
+		).rejects.toThrow(ValidationError);
 	});
 	it('should throw an internal error when the address repository fails to save the address', async () => {
 		await expect(service.saveAddress(mockIndividualAddress)).rejects.toThrow(
@@ -89,15 +91,14 @@ describe('AddressService', () => {
 	});
 
 	it('should save an address and return ids when payload is valid', async () => {
-		const expectedIds = {
-			idPrivate: 123,
-			idPublic: '01a12345-1234-7234-9234-123456789abc',
-		};
-		repository.saveAddress.mockResolvedValue(expectedIds);
+		const expectedId = '01a12345-1234-7234-9234-123456789abc';
+		repository.saveAddress.mockResolvedValue(expectedId);
 
 		const result = await service.saveAddress(mockOrganizationAddress);
 
-		expect(repository.saveAddress).toHaveBeenCalledWith(mockOrganizationAddress);
-		expect(result).toEqual(expectedIds);
+		expect(mockAddressRepository.saveAddress).toHaveBeenCalledWith(
+			mockOrganizationAddress,
+		);
+		expect(result).toEqual(expectedId);
 	});
 });

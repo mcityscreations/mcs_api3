@@ -16,8 +16,8 @@ describe('PeopleService', () => {
 		findOneByUUID: jest.fn(),
 		findOneByID: jest.fn(),
 		getMcitysID: jest.fn(),
-		addPerson: jest.fn(),
-		addIndividual: jest.fn(),
+		addPerson: jest.fn<() => Promise<string>>(),
+		addIndividual: jest.fn<() => Promise<void>>(),
 		addOrganization: jest.fn(),
 		getCategoryPrivateID: jest.fn(),
 		addPersonMapper: jest.fn(),
@@ -80,13 +80,13 @@ describe('PeopleService', () => {
 
 	it('should create an individual person successfully', async () => {
 		const payload = {
-			type: 'individual',
+			type: 'individual' as const,
 			details: {
 				firstName: 'John',
 				lastName: 'Doe',
 			},
 		};
-		const mockPersonIDs = { idPrivate: 1, idPublic: 'uuid-1234' };
+		const mockPersonIDs = 'uuid-1234';
 		mockPeopleRepository.addPerson.mockResolvedValue(mockPersonIDs);
 		mockPeopleRepository.addIndividual.mockResolvedValue(undefined);
 
@@ -94,7 +94,11 @@ describe('PeopleService', () => {
 		expect(result).toEqual(mockPersonIDs);
 	});
 	it('should throw an error when adding an individual with missing payload', async () => {
-		await expect(service.addIndividual(null)).rejects.toThrow(
+		await expect(
+			service.addIndividual(
+				null as unknown as Parameters<PeopleService['addIndividual']>[0],
+			),
+		).rejects.toThrow(
 			'[People Service] Both firstName and lastName are required to add an individual.',
 		);
 	});
@@ -106,7 +110,13 @@ describe('PeopleService', () => {
 				// lastName is missing
 			},
 		};
-		await expect(service.addIndividual(invalidPayload)).rejects.toThrow(
+		await expect(
+			service.addIndividual(
+				invalidPayload as unknown as Parameters<
+					PeopleService['addIndividual']
+				>[0],
+			),
+		).rejects.toThrow(
 			'[People Service] Invalid payload. Please ensure that firstName and lastName are provided and meet the required criteria.',
 		);
 	});

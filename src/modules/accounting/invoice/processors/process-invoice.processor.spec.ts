@@ -71,8 +71,8 @@ describe('ProcessInvoiceProcessor', () => {
 	let processor: ProcessInvoiceProcessor;
 
 	const mockInvoiceRepository = {
-		saveMainInvoiceData: jest.fn(),
-		doesInvoiceExist: jest.fn(),
+		saveMainInvoiceData: jest.fn<() => Promise<unknown>>(),
+		doesInvoiceExist: jest.fn<() => Promise<boolean>>(),
 	};
 	const mockLogger = {
 		log: jest.fn(),
@@ -96,7 +96,6 @@ describe('ProcessInvoiceProcessor', () => {
 		}).compile();
 
 		processor = module.get(ProcessInvoiceProcessor);
-		repository = module.get<InvoiceRepository>(InvoiceRepository);
 	});
 
 	it('devrait lever UnrecoverableError si le payload est invalide', async () => {

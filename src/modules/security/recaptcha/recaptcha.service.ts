@@ -18,7 +18,7 @@ export class RecaptchaService implements OnModuleInit {
 	private readonly RECAPTCHA_PROJECT_ID;
 	private readonly RECAPTCHA_KEY;
 	private readonly GOOGLE_APPLICATION_CREDENTIALS;
-	private client: RecaptchaEnterpriseServiceClient;
+	private client!: RecaptchaEnterpriseServiceClient;
 
 	// Recaptcha thresholds
 	private readonly BLOCK_THRESHOLD = 0.1;

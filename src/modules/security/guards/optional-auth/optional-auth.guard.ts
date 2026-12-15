@@ -58,6 +58,7 @@ export class OptionalAuthGuard implements CanActivate {
 	}
 
 	private extractTokenFromCookie(request: Request): string | undefined {
-			return request.cookies?.['auth_token'];
+		const token: unknown = request.cookies?.['auth_token'];
+		return typeof token === 'string' ? token : undefined;
 	}
 }

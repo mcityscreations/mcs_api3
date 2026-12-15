@@ -69,7 +69,7 @@ describe('AddressRepository Integration Tests', () => {
 
 		const personIdPrivate = personResult.rows[0].id_person;
 		const personIdPublic = personResult.rows[0].id_public;
-		let savedAddress: { idPrivate: number; idPublic: string } | null = null;
+		let savedAddress: string | null = null;
 
 		const payload = {
 			idPerson: personIdPublic,
@@ -109,7 +109,7 @@ describe('AddressRepository Integration Tests', () => {
 				};
 			}>(
 				'SELECT id_person, name, system_source, id_source, is_default, is_billing_address, value FROM content.address WHERE id_address = $1',
-				[savedAddress?.idPrivate],
+				[savedAddress],
 			);
 
 			expect(checkRes.rows).toHaveLength(1);
@@ -125,9 +125,9 @@ describe('AddressRepository Integration Tests', () => {
 				payload.address.country.iso2,
 			);
 		} finally {
-			if (savedAddress?.idPublic) {
+			if (savedAddress) {
 				await client.query('DELETE FROM content.address WHERE id_public = $1', [
-					savedAddress.idPublic,
+					savedAddress,
 				]);
 			}
 			await client.query('DELETE FROM content.people WHERE id_person = $1', [
@@ -187,7 +187,7 @@ describe('AddressRepository Integration Tests', () => {
 
 			expect(firstSave).not.toBeNull();
 			expect(secondSave).not.toBeNull();
-			expect(secondSave?.idPrivate).toBe(firstSave?.idPrivate);
+			expect(secondSave).toBe(firstSave);
 
 			const countRes = await client.query<{ total: string }>(
 				'SELECT COUNT(*)::text AS total FROM content.address WHERE system_source = $1 AND id_source = $2',
@@ -204,8 +204,8 @@ describe('AddressRepository Integration Tests', () => {
 					zip_code: string;
 				};
 			}>(
-				'SELECT name, is_billing_address, value FROM content.address WHERE id_address = $1',
-				[secondSave?.idPrivate],
+				'SELECT name, is_billing_address, value FROM content.address WHERE id_public = $1',
+				[secondSave],
 			);
 
 			expect(checkRes.rows).toHaveLength(1);

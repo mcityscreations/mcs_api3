@@ -37,8 +37,7 @@ describe('PostgreSQLService', () => {
 					},
 				},
 			],
-		})
-			.compile();
+		}).compile();
 
 		service = module.get<PostgreSQLService>(PostgreSQLService);
 	});

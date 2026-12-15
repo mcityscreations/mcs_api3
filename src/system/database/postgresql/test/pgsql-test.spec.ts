@@ -71,7 +71,8 @@ export class PGSQLTestService
 		isEmptyResultAllowed: boolean = false,
 		transactionClient: PoolClient | null = null,
 	): Promise<T[]> {
-		const contextualClient = transactionClient || this.txContext?.getClient() || null;
+		const contextualClient =
+			transactionClient || this.txContext?.getClient() || null;
 		const executor = contextualClient || this.getPool(databasePool);
 
 		try {
