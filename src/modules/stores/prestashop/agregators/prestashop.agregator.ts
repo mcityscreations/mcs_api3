@@ -153,12 +153,12 @@ export class PrestashopAgregator {
 			mainInvoiceData,
 			mainOrderData,
 			detailedOrderData,
-			'invoice',
 			{
 				addressID: addressID,
 				customerID: mcitysCustomerID,
 				emailID: emailID,
 			},
+			'invoice',
 		);
 		return mcitysInvoice;
 	}

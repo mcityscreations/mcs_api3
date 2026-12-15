@@ -4,7 +4,7 @@
 import { z } from 'zod';
 import { AddressSchema } from '../../../../content/address/schemas/address.schema.js';
 import { currenciesEnum } from '../../../currency/schemas/currency.enum.js';
-import { UtcDateSchema } from '../../../../../common/dates/utcDate.schema.js';
+import { UtcDateSchema } from '../../../../../common/schemas/dates.schema.js';
 
 const orderDetailSchema = z.object({
 	id: z.string().min(1),

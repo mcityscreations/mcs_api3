@@ -38,42 +38,157 @@ LEFT JOIN content.country country ON country.id_country = po.registration_countr
 --
 
 CREATE MATERIALIZED VIEW search.v_artwork_full_detail AS
- SELECT a.id_public AS id_artwork,
-    a.reference,
-    at.title,
-    at.id_language,
-    jsonb_build_object('id', art.id_public, 'name', (((pid.firstname)::text || ' '::text) || (pid.lastname)::text)) AS artist,
-    a.release_date,
-    jsonb_build_object('id', c.id_public, 'title', ct.title, 'relative_path', scm.relative_path) AS category,
-    jsonb_build_object('id', t.id_public, 'title', tt.title, 'relative_path', stm.relative_path) AS technique,
-    ( SELECT jsonb_build_object('width', d.width, 'height', d.height, 'depth', d.depth) AS jsonb_build_object
-           FROM content.artwork_dimensions d
-          WHERE (d.id_artwork = a.id_artwork)) AS dimensions,
-    a.is_for_sale,
-    at.description,
-    ( SELECT jsonb_agg(jsonb_build_object('id_media', p.id_media_public, 'image_rank', p.rank, 'id_image_size', m.id_image_size, 'width', m.width, 'height', m.height, 'file_size', m.file_size, 'url', m.storage_key) ORDER BY p.rank) AS jsonb_agg
-           FROM (content.artwork_media p
-             JOIN media.image_variant m ON ((p.id_media = m.id_media)))
-          WHERE (p.id_artwork = a.id_artwork)) AS images,
-    ( SELECT jsonb_agg(artwork_colors.hexadecimal) AS jsonb_agg
-           FROM content.artwork_colors
-          WHERE (artwork_colors.id_artwork = a.id_artwork)) AS colors,
-    ( SELECT jsonb_agg(jsonb_build_object('id', k.id_public, 'title', kt.title)) AS jsonb_agg
-           FROM ((content.artwork_keywords akp
-             JOIN taxonomy.keyword k ON ((akp.id_keyword = k.id_keyword)))
-             JOIN taxonomy.keyword_i18n kt ON ((k.id_keyword = kt.id_keyword)))
-          WHERE ((akp.id_artwork = a.id_artwork) AND (kt.id_language = at.id_language))) AS keywords
-   FROM ((((((((((content.artwork a
-     JOIN content.artwork_i18n at ON ((a.id_artwork = at.id_artwork)))
-     JOIN content.artist art ON ((a.id_artist = art.id_artist)))
-     JOIN content.people_individual_detail pid ON ((art.id_person = pid.id_person)))
-     JOIN taxonomy.category c ON ((a.id_category = c.id_category)))
-     JOIN taxonomy.category_i18n ct ON (((c.id_category = ct.id_category) AND (ct.id_language = at.id_language))))
-     JOIN content.artwork_techniques atc ON ((a.id_artwork = atc.id_artwork)))
-     JOIN taxonomy.technique t ON ((atc.id_technique = t.id_technique)))
-     JOIN taxonomy.technique_i18n tt ON (((t.id_technique = tt.id_technique) AND (tt.id_language = at.id_language))))
-     JOIN seo.category_metadata scm ON (((c.id_category = scm.id_category) AND (scm.id_language = at.id_language))))
-     JOIN seo.technique_metadata stm ON (((t.id_technique = stm.id_technique) AND (stm.id_language = at.id_language))))
+    SELECT
+        a.id_public AS id_artwork,
+        a.reference,
+        at.title,
+        at.id_language,
+        jsonb_build_object(
+            'id', art.id_public,
+            'name', TRIM(COALESCE(pid.firstname, '') || ' ' || COALESCE(pid.lastname, ''))
+        ) AS artist,
+        a.release_date,
+        jsonb_build_object(
+            'id', c.id_public,
+            'title', COALESCE(ct.title, ct_en.title),
+            'slug', COALESCE(scm.slug, scm_en.slug),
+            'relative_path', COALESCE(scm.relative_path, scm_en.relative_path)
+        ) AS category,
+        (
+            SELECT COALESCE(
+                jsonb_agg(
+                    jsonb_build_object(
+                        'id', t.id_public,
+                        'title', COALESCE(tt.title, tt_en.title),
+                        'slug', COALESCE(stm.slug, stm_en.slug),
+                        'relative_path', COALESCE(stm.relative_path, stm_en.relative_path)
+                    )
+                    ORDER BY atc.id_technique
+                ),
+                '[]'::jsonb
+            )
+            FROM content.artwork_techniques atc
+            JOIN taxonomy.technique t
+                ON t.id_technique = atc.id_technique
+            LEFT JOIN taxonomy.technique_i18n tt
+                ON tt.id_technique = t.id_technique
+                AND tt.id_language = at.id_language
+            LEFT JOIN taxonomy.technique_i18n tt_en
+                ON tt_en.id_technique = t.id_technique
+                AND tt_en.id_language = 'en'
+            LEFT JOIN seo.technique_metadata stm
+                ON stm.id_technique = t.id_technique
+                AND stm.id_language = at.id_language
+            LEFT JOIN seo.technique_metadata stm_en
+                ON stm_en.id_technique = t.id_technique
+                AND stm_en.id_language = 'en'
+            WHERE atc.id_artwork = a.id_artwork
+        ) AS techniques,
+        jsonb_build_object(
+            'id', s.id_public,
+            'title', COALESCE(st.title, st_en.title),
+            'slug', COALESCE(ssm.slug, ssm_en.slug),
+            'relative_path', COALESCE(ssm.relative_path, ssm_en.relative_path)
+        ) AS subject,
+        (
+            SELECT jsonb_build_object(
+                'width', d.width,
+                'height', d.height,
+                'depth', d.depth
+            )
+            FROM content.artwork_dimensions d
+            WHERE d.id_artwork = a.id_artwork
+        ) AS dimensions,
+        a.is_for_sale AS "isForSale",
+        at.description,
+        (
+            SELECT COALESCE(
+                jsonb_agg(
+                    jsonb_build_object(
+                        'id_media', p.id_media_public,
+                        'image_rank', p.rank,
+                        'id_image_size', m.id_image_size,
+                        'width', m.width,
+                        'height', m.height,
+                        'file_size', m.file_size,
+                        'url', m.storage_key
+                    )
+                    ORDER BY p.rank
+                ),
+                '[]'::jsonb
+            )
+            FROM content.artwork_media p
+            JOIN media.image_variant m
+                ON p.id_media = m.id_media
+            WHERE p.id_artwork = a.id_artwork
+        ) AS images,
+        (
+            SELECT COALESCE(
+                jsonb_agg(ac.hexadecimal ORDER BY ac.id_color),
+                '[]'::jsonb
+            )
+            FROM content.artwork_colors ac
+            WHERE ac.id_artwork = a.id_artwork
+        ) AS colors,
+        (
+            SELECT COALESCE(
+                jsonb_agg(
+                    jsonb_build_object(
+                        'id', k.id_public,
+                        'title', COALESCE(kt.title, kt_en.title),
+                        'slug', COALESCE(kt.slug, kt_en.slug)
+                    )
+                    ORDER BY k.id_keyword
+                ),
+                '[]'::jsonb
+            )
+            FROM content.artwork_keywords akp
+            JOIN taxonomy.keyword k
+                ON k.id_keyword = akp.id_keyword
+            LEFT JOIN taxonomy.keyword_i18n kt
+                ON kt.id_keyword = k.id_keyword
+                AND kt.id_language = at.id_language
+            LEFT JOIN taxonomy.keyword_i18n kt_en
+                ON kt_en.id_keyword = k.id_keyword
+                AND kt_en.id_language = 'en'
+            WHERE akp.id_artwork = a.id_artwork
+        ) AS keywords
+    FROM content.artwork a
+    JOIN content.artwork_i18n at
+        ON a.id_artwork = at.id_artwork
+    JOIN content.artist art
+        ON a.id_artist = art.id_artist
+    JOIN content.people_individual_detail pid
+        ON art.id_person = pid.id_person
+    LEFT JOIN taxonomy.subject s
+        ON a.id_subject = s.id_subject
+    LEFT JOIN taxonomy.subject_i18n st
+        ON s.id_subject = st.id_subject
+        AND st.id_language = at.id_language
+    LEFT JOIN taxonomy.subject_i18n st_en
+        ON s.id_subject = st_en.id_subject
+        AND st_en.id_language = 'en'
+    LEFT JOIN seo.subject_metadata ssm
+        ON s.id_subject = ssm.id_subject
+        AND ssm.id_language = at.id_language
+    LEFT JOIN seo.subject_metadata ssm_en
+        ON s.id_subject = ssm_en.id_subject
+        AND ssm_en.id_language = 'en'
+    LEFT JOIN taxonomy.category c
+        ON a.id_category = c.id_category
+    LEFT JOIN taxonomy.category_i18n ct
+        ON c.id_category = ct.id_category
+        AND ct.id_language = at.id_language
+    LEFT JOIN taxonomy.category_i18n ct_en
+        ON c.id_category = ct_en.id_category
+        AND ct_en.id_language = 'en'
+    LEFT JOIN seo.category_metadata scm
+        ON c.id_category = scm.id_category
+        AND scm.id_language = at.id_language
+    LEFT JOIN seo.category_metadata scm_en
+        ON c.id_category = scm_en.id_category
+        AND scm_en.id_language = 'en'
+     
   WITH NO DATA;
 
 
