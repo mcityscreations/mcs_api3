@@ -7,14 +7,14 @@ import { ContactService } from '../../../../content/contact/contact.service.js';
 describe('PrestashopService', () => {
 	let service: PrestashopSyncService;
 	const mockPeopleService = {
-		getOrganizationBySiret: jest.fn(),
-		addOrganization: jest.fn(),
-		addMemberToOrganization: jest.fn(),
-		addPersonToMapper: jest.fn(),
-		addIndividual: jest.fn(),
+		getOrganizationBySiret: jest.fn<(...args: any[]) => Promise<any>>(),
+		addOrganization: jest.fn<(...args: any[]) => Promise<string | null>>(),
+		addMemberToOrganization: jest.fn<(...args: any[]) => Promise<boolean>>(),
+		addPersonToMapper: jest.fn<(...args: any[]) => Promise<boolean>>(),
+		addIndividual: jest.fn<(...args: any[]) => Promise<string>>(),
 	};
 	const mockContactService = {
-		findPersonByContact: jest.fn(),
+		findPersonByContact: jest.fn<(...args: any[]) => Promise<any>>(),
 	};
 
 	beforeEach(async () => {
@@ -82,7 +82,7 @@ describe('PrestashopService', () => {
 		mockPeopleService.addOrganization.mockResolvedValue('org-public-id');
 		mockPeopleService.addMemberToOrganization.mockResolvedValue(true);
 		mockPeopleService.addPersonToMapper.mockResolvedValue(true);
-		jest
+		const syncIndividualSpy = jest
 			.spyOn(service, 'syncCustomerIndividual')
 			.mockResolvedValue('member-public-id');
 
@@ -102,7 +102,7 @@ describe('PrestashopService', () => {
 				registrationCountry: 'FRA',
 			},
 		});
-		expect(service.syncCustomerIndividual).toHaveBeenCalledWith(payload);
+		expect(syncIndividualSpy).toHaveBeenCalledWith(payload);
 		expect(mockPeopleService.addMemberToOrganization).toHaveBeenCalledWith(
 			'org-public-id',
 			'member-public-id',

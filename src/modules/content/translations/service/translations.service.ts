@@ -17,6 +17,7 @@ export class TranslationsService implements OnModuleInit {
 	// Serves all static translations for a given language (used by the frontend to load all translations at once)
 	getStaticTranslations(language: string): string {
 		// Retrieve the translation for the given language from the in-memory store
+		void language;
 		return '';
 	}
 }
