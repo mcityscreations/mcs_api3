@@ -13,11 +13,11 @@ import {
 export class BaseMessageDto {
 	@IsArray()
 	@IsNotEmpty()
-	destinations: string[];
+	destinations!: string[];
 
 	@IsString()
 	@IsNotEmpty()
-	text: string;
+	text!: string;
 
 	// Optional subject for SMS
 	@IsOptional()

@@ -24,8 +24,8 @@ describe('PeopleRepository Integration Tests', () => {
 		type: 'organization',
 		details: {
 			legalName: 'Test Organization',
-			category: 1,
-			registrationCountry: 186,
+			category: '019b8a59-1c9f-71bd-b108-3efcbe2cde93',
+			registrationCountry: 'FR',
 			idRegistration: 'REG123456',
 			idVAT: 'FR123456789',
 		},

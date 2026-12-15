@@ -1,18 +1,18 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { PrestashopCronService } from './cron.service.js';
+import { StoresCronService } from './cron.service.js';
 
-describe('PrestashopCronService', () => {
-  let service: PrestashopCronService;
+describe('StoresCronService', () => {
+	let service: StoresCronService;
 
-  beforeEach(async () => {
-    const module: TestingModule = await Test.createTestingModule({
-      providers: [PrestashopCronService],
-    }).compile();
+	beforeEach(async () => {
+		const module: TestingModule = await Test.createTestingModule({
+			providers: [StoresCronService],
+		}).compile();
 
-    service = module.get<PrestashopCronService>(PrestashopCronService);
-  });
+		service = module.get<StoresCronService>(StoresCronService);
+	});
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
+	it('should be defined', () => {
+		expect(service).toBeDefined();
+	});
 });

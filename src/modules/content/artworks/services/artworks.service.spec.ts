@@ -18,6 +18,9 @@ import { TransactionManager } from '../../../../system/database/postgresql/trans
 import { TransactionContext } from '../../../../system/database/postgresql/transactions/transaction-context.service.js';
 import { PGSQLTestService } from '../../../../system/database/postgresql/test/pgsql-test.spec.js';
 import { PostgreSQLService } from '../../../../system/database/postgresql/postgresql.service.js';
+import { UsersService } from '../../../identity/users/users.service.js';
+import { ArtistService } from '../../artist/service/artist.service.js';
+import { UrlsService } from '../../../../system/urls/urls.service.js';
 
 type TaxonomyFixture = {
 	categoryId: string;
@@ -48,6 +51,12 @@ describe('ArtworksService integration', () => {
 		const keywordsRepository = new KeywordsRepository(postgresService);
 		const languagesRepository = new LanguagesRepository(postgresService);
 		const artworksRepository = new ArtworksRepository(postgresService);
+		const usersService = {
+			getPersonIDByUsername: () => artistId,
+		} as unknown as UsersService;
+		const artistService = {
+			findOneByPersonId: () => ({ id: artistId }),
+		} as unknown as ArtistService;
 
 		service = new ArtworksService(
 			new TransactionManager(postgresService, txContext),
@@ -57,6 +66,9 @@ describe('ArtworksService integration', () => {
 			artworksRepository,
 			new KeywordsService(keywordsRepository),
 			new LanguagesService(languagesRepository),
+			usersService,
+			artistService,
+			new UrlsService(configService),
 		);
 		fixture = await loadFixture(dbService);
 	});
@@ -67,11 +79,11 @@ describe('ArtworksService integration', () => {
 
 	it('should rollback artwork inserts when a language is invalid inside the transaction', async () => {
 		const releaseDate = '2099-12-31';
-		const invalidLanguageId = '01994f3c-4b17-7a52-b9c6-f9a53c0f1b6e';
+		const invalidLanguageId = '99';
 		const artworkPayload = {
 			idArtist: artistId,
 			idCategory: fixture.categoryId,
-			idTechnique: fixture.techniqueId,
+			idTechnique: [fixture.techniqueId],
 			idSubject: fixture.subjectId,
 			releaseDate,
 			dimensions: {
@@ -82,24 +94,24 @@ describe('ArtworksService integration', () => {
 			title: [
 				{
 					idLanguage: invalidLanguageId,
-					title: 'Rollback probe artwork',
+					value: 'Rollback probe artwork',
 				},
 			],
 			description: [
 				{
-					idLanguage: fixture.validLanguageId,
-					description: 'This row should never be committed.',
+					idLanguage: 'en',
+					value: 'This row should never be committed.',
 				},
 			],
 			price: {
-				price: 100,
-				priceWithFrame: 120,
+				withoutFrame: 100,
+				withFrame: 120,
 			},
 			keywords: [fixture.keywordId],
 		};
 		const runtimeArtworkPayload = artworkPayload as unknown as Parameters<
 			ArtworksService['addArtwork']
-		>[0];
+		>[1];
 
 		expect(
 			await countMatchingArtworks(
@@ -109,9 +121,9 @@ describe('ArtworksService integration', () => {
 			),
 		).toBe(0);
 
-		await expect(service.addArtwork(runtimeArtworkPayload)).rejects.toThrow(
-			'[ Languages Service ] Language not found',
-		);
+		await expect(
+			service.addArtwork('test-user', runtimeArtworkPayload),
+		).rejects.toThrow('No data matching your request.');
 
 		expect(
 			await countMatchingArtworks(
