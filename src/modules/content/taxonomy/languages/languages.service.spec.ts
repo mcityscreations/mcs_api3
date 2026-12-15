@@ -1,18 +1,18 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { LanguagesService } from './languages.service';
+import { LanguagesService } from './languages.service.js';
 
 describe('LanguagesService', () => {
-  let service: LanguagesService;
+	let service: LanguagesService;
 
-  beforeEach(async () => {
-    const module: TestingModule = await Test.createTestingModule({
-      providers: [LanguagesService],
-    }).compile();
+	beforeEach(async () => {
+		const module: TestingModule = await Test.createTestingModule({
+			providers: [LanguagesService],
+		}).compile();
 
-    service = module.get<LanguagesService>(LanguagesService);
-  });
+		service = module.get<LanguagesService>(LanguagesService);
+	});
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
+	it('should be defined', () => {
+		expect(service).toBeDefined();
+	});
 });
