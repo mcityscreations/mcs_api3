@@ -3,6 +3,7 @@ import {
 	InternalError,
 	BadRequestError,
 	NotFoundError,
+	ValidationError,
 } from '../../../../system/errors/index.js';
 import { AddressRepository } from '../repository/address.repository.js';
 import { getIDType } from '../../../../common/utils/getIDType.utils.js';
@@ -11,7 +12,6 @@ import {
 	SaveAddressSchema,
 	type ISaveAddress,
 } from '../schemas/save-address.schema.js';
-import { ValidationError } from '../../../../system/errors/index.js';
 
 @Injectable()
 export class AddressService {

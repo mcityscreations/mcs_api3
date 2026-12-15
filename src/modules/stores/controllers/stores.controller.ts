@@ -9,7 +9,7 @@ import {
 import { MandatoryAuthGuard } from '../../security/guards/mandatory-auth/mandatory-auth.guard.js';
 import { PrestashopAdapter } from '../prestashop/adapters/prestashop.adapter.js';
 import { StoresService } from '../services/stores.service.js';
-import { DateFilterDto } from '../../../common/dates/datefilter.dto.js';
+import { DateFilterDto } from '../../../common/dtos/datefilter.dto.js';
 import { PrestashopInvoiceIDDto } from '../prestashop/dto/invoiceParam.dto.js';
 
 @Controller('stores')

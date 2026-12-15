@@ -25,6 +25,8 @@ import { SuccessInterceptor } from './http/interceptors/success/success.intercep
 import { EventBusModule } from './eventbus/eventbus.module.js';
 // Job Dispatcher
 import { JobDispatcherModule } from './jobdispatcher/jobdispatcher.module.js';
+// URLs
+import { UrlsService } from './urls/urls.service.js';
 
 @Global()
 @Module({
@@ -52,6 +54,7 @@ import { JobDispatcherModule } from './jobdispatcher/jobdispatcher.module.js';
 			provide: APP_INTERCEPTOR,
 			useClass: SuccessInterceptor,
 		},
+		UrlsService,
 	],
 	controllers: [MetricsController],
 	exports: [
@@ -61,6 +64,7 @@ import { JobDispatcherModule } from './jobdispatcher/jobdispatcher.module.js';
 		DatabaseModule,
 		EventBusModule,
 		JobDispatcherModule,
+		UrlsService,
 	],
 })
 export class SystemModule {}

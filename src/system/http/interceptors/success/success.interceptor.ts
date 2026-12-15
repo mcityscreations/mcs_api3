@@ -13,6 +13,7 @@ export interface IResponse<T> {
 	path: string;
 	method: string;
 	data: T;
+	metaData?: Record<string, unknown> | null;
 	timestamp: string;
 	version: string;
 }
@@ -30,15 +31,36 @@ export class SuccessInterceptor implements NestInterceptor {
 			catchError((err) => {
 				throw err;
 			}),
-			map((data: T) => ({
-				success: true,
-				statusCode: response.statusCode,
-				path: request.url,
-				method: request.method,
-				data: data ?? ('N/A' as unknown as T),
-				timestamp: new Date().toISOString(),
-				version: 'v3',
-			})),
+			map((data: T) => {
+				let parsedData = 'N/A' as unknown as T;
+				if (data) {
+					parsedData = data;
+				}
+				if (
+					data &&
+					typeof data === 'object' &&
+					'results' in data &&
+					(data as { results?: unknown }).results
+				) {
+					parsedData = (data as { results: unknown }).results as T;
+				}
+				return {
+					success: true,
+					statusCode: response.statusCode,
+					path: request.url,
+					method: request.method,
+					data: parsedData,
+					metaData:
+						data && typeof data === 'object' && 'metaData' in data
+							? (((data as { metaData?: unknown }).metaData ?? null) as Record<
+									string,
+									unknown
+								> | null)
+							: null,
+					timestamp: new Date().toISOString(),
+					version: 'v3',
+				};
+			}),
 		);
 	}
 }

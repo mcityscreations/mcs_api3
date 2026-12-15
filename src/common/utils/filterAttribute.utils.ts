@@ -12,7 +12,7 @@ export const ZodFilterAttribute = z.preprocess(
 			if (extracted === undefined) return null;
 			val = extracted;
 		}
-		return null;
+		return val;
 	},
 	z.union([z.string().nullable().optional(), z.number().nullable().optional()]),
 );
