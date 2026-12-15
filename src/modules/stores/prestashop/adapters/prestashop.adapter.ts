@@ -357,7 +357,7 @@ export class PrestashopAdapter extends StoreAdapter {
 
 				// 2. If the customer no longer exists (404), fall back to ID 1 (Anonymous)
 				if (axiosError?.response && axiosError.response.status === 404) {
-					console.warn(
+					this.logger.warn(
 						`Customer ID ${customerID} not found (404). Falling back to anonymous customer (ID: 1).`,
 					);
 					customerData = await fetchCustomerFromPrestaShop(1);
@@ -565,7 +565,7 @@ export class PrestashopAdapter extends StoreAdapter {
 
 				// 2. If no payments recorded (404), return an empty array
 				if (axiosError?.response && axiosError.response.status === 404) {
-					console.warn(
+					this.logger.warn(
 						`Payments starting from ID ${nextPaymentID} not found (404). Returning empty array.`,
 					);
 					return [];

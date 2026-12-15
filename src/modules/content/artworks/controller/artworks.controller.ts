@@ -28,7 +28,6 @@ export class ArtworksController {
 		@GetUser('username') username: string,
 		@Body() artworkPayload: ICreateArtwork,
 	) {
-		console.log('Adding artwork for user:', username);
 		return this.artworksService.addArtwork(username, artworkPayload);
 	}
 

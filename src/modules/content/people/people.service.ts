@@ -116,7 +116,7 @@ export class PeopleService {
 		}
 		// Check for required fields in the payload
 		if (!CreateOrganizationSchema.safeParse(payload).success) {
-			console.error(CreateOrganizationSchema.safeParse(payload).error);
+			this.logger.error(CreateOrganizationSchema.safeParse(payload).error);
 			throw new InternalError(
 				'[People Service] Invalid payload. Please ensure that all required fields are provided and meet the required criteria.',
 			);
@@ -155,7 +155,7 @@ export class PeopleService {
 			if (transaction) {
 				await this.dbService.rollback(transaction);
 			}
-			console.error(error);
+			this.logger.error(error);
 			throw new InternalError(
 				`[People Service] Failed to add organization ${payload.details.legalName}. Please try again later.` +
 					getErrorMessage(error),

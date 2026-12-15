@@ -90,7 +90,6 @@ export class KeywordsService {
 			);
 		}
 		const keyword = await this.keywordsRepository.create(parsedData.data);
-		console.log('Created keyword ID:', keyword);
 		if (!keyword) {
 			throw new NotFoundError('[ Keywords Service ] Failed to create keyword');
 		}

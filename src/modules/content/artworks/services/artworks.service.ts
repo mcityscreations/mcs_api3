@@ -50,12 +50,10 @@ export class ArtworksService {
 		const artist = await this.artistService.findOneByPersonId(personID);
 		if (!artist)
 			throw new NotFoundError('[ Artwork Service ] Artist not found');
-		console.log(artworkPayload);
 		artworkPayload.idArtist = artist.id;
 		// Parse the payload and validate it against the ICreateArtwork schema
 		const parsedArtwork = CreateArtworkSchema.safeParse(artworkPayload);
 		if (!parsedArtwork.success) {
-			console.log(parsedArtwork.error);
 			throw new ValidationError('[ Artwork Service ] Invalid artwork payload');
 		}
 		// Validate category ID
