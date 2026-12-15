@@ -1,4 +1,5 @@
 // src/modules/content/translations/controller/translations.controller.ts
+/*
 import { Controller, Get, Query } from '@nestjs/common';
 
 @Controller('translations')
@@ -8,7 +9,7 @@ export class TranslationsController {
 		return { message: 'Translations endpoint' };
 	}
 
-	/** Lazy loaded translations */
+	// Lazy loaded translations
 	@Get('artworks')
 	getArtworkTranslations(@Query('lang') lang: string) {
 		return { message: 'Artwork translations endpoint' };
@@ -29,3 +30,4 @@ export class TranslationsController {
 		return { message: 'Juris translations endpoint' };
 	}
 }
+*/

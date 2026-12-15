@@ -69,7 +69,6 @@ export function createValidMockJob(overrides = {}): Job {
 }
 describe('ProcessInvoiceProcessor', () => {
 	let processor: ProcessInvoiceProcessor;
-	let repository: InvoiceRepository;
 
 	const mockInvoiceRepository = {
 		saveMainInvoiceData: jest.fn(),
@@ -101,7 +100,7 @@ describe('ProcessInvoiceProcessor', () => {
 	});
 
 	it('devrait lever UnrecoverableError si le payload est invalide', async () => {
-		const mockJob = { id: '1', data: { invalid: 'data' } } as any;
+		const mockJob = { id: '1', data: { invalid: 'data' } } as unknown as Job;
 
 		await expect(processor.process(mockJob)).rejects.toThrow(
 			UnrecoverableError,
@@ -113,8 +112,6 @@ describe('ProcessInvoiceProcessor', () => {
 		mockInvoiceRepository.saveMainInvoiceData.mockResolvedValue(null); // Conflit ON CONFLICT
 
 		await expect(processor.process(mockJob)).resolves.not.toThrow();
-		expect(mockInvoiceRepository.saveMainInvoiceData).toHaveBeenCalledTimes(
-			1,
-		);
+		expect(mockInvoiceRepository.saveMainInvoiceData).toHaveBeenCalledTimes(1);
 	});
 });

@@ -1,7 +1,6 @@
-import { Controller } from '@nestjs/common';
+import { Controller, Get, Query } from '@nestjs/common';
 import { EntitiesService } from '../services/entities.service.js';
 import type { LanguageQueryDto } from '../../../../../common/dtos/language.dto.js';
-import { Get, Query } from '@nestjs/common';
 
 @Controller('taxonomy/entities')
 export class EntitiesController {
