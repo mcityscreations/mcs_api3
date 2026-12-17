@@ -1,213 +1,201 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import { UnauthorizedException, BadRequestException } from '@nestjs/common';
-import { getRepositoryToken } from '@nestjs/typeorm';
-import { WINSTON_LOGGER } from '../../../system/logger/logger-factory/winston-logger.factory.js';
-
-// Fichiers à tester
-import { LoginService } from './login.service.js';
+import { BadRequestException, UnauthorizedException } from '@nestjs/common';
+import { Test } from '@nestjs/testing';
+import { beforeEach, describe, expect, it, jest } from '@jest/globals';
+import { scryptSync } from 'node:crypto';
+import type { IUser } from '../../identity/users/types/user.interface.js';
+import type { UserRole } from '../../identity/roles/interfaces/roles.interface.js';
+import { UsersService } from '../../identity/users/users.service.js';
+import { WinstonLoggerService } from '../../../system/logger/logger-service/winston-logger.service.js';
 import { JwtService } from '../jwt/jwt.service.js';
-
-
-// Simuler les fonctions crypto (scrypt et timingSafeEqual)
-// NOTE : Il est critique de mocker la fonction 'scrypt' si le hachage est dans le service.
-jest.mock('crypto', () => ({
-	// Simuler le scrypt de manière à retourner une valeur connue pour le test
-	scrypt: jest.fn(async (password, salt, keylen) => {
-		// Simuler le succès si le mot de passe est 'valid_password'
-		if (password === 'valid_password') {
-			// Clé dérivée simulée pour le succès
-			return Buffer.from('derived_key_match', 'hex');
-		}
-		// Clé dérivée simulée pour l'échec
-		return Buffer.from('derived_key_fail', 'hex');
-	}),
-	// timingSafeEqual doit être simulé pour comparer les Buffers
-	timingSafeEqual: jest.fn((derived, stored) => {
-		// Le match est basé sur la simulation scrypt ci-dessus
-		return derived.toString('hex') === stored.toString('hex');
-	}),
-}));
-
-// MOCK des dépendances
-const mockUserRepository = {
-	// Simuler la requête unique QueryBuilder
-	createQueryBuilder: jest.fn(() => ({
-		leftJoinAndSelect: jest.fn().mockReturnThis(),
-		addSelect: jest.fn().mockReturnThis(),
-		where: jest.fn().mockReturnThis(),
-		getOne: jest.fn(),
-	})),
-	// S'assurer qu'un autre cas de figure utilise findOne si jamais
-	findOne: jest.fn(),
-};
-
-const mockJwtService = {
-	createToken: jest.fn(),
-};
-
-const mockLogger = {
-	error: jest.fn(),
-};
+import { LoginService } from './login.service.js';
 
 describe('LoginService', () => {
-	let service: LoginService;
-	let userRepository: typeof mockUserRepository;
-	let jwtService: typeof mockJwtService;
-
-	// Définitions de données de test
-	const VALID_USERNAME = 'testuser';
-	const MOCK_PASSWORD = `123456`;
-	const ADMIN_ROLE_ID = 100; // Utilisé dans le UserRole type
-
-	// Simuler l'utilisateur trouvé en base (Doit correspondre à la sortie de QueryBuilder)
-	const mockUserInDB: Partial<User> = {
-		username: VALID_USERNAME,
-		accountActive: true,
-		// Ces valeurs doivent correspondre aux Buffers simulés dans le mock de 'crypto'
-		password: Buffer.from('derived_key_match', 'hex').toString('hex'),
-		salt: 'some_salt',
-		role: { id: ADMIN_ROLE_ID, name: 'ADMIN', users: [] } as any, // MOCK du rôle
+	const username = 'test-user';
+	const password = 'correct-password';
+	const salt = 'test-salt';
+	const credentials = {
+		passwordHash: scryptSync(password, salt, 64).toString('hex'),
+		passwordSalt: salt,
+	};
+	const user: IUser = {
+		idPublic: 'user-id',
+		username,
+		idPerson: 'person-id',
+		isAccountActive: true,
+		role: { id: 1, title: 'ARTIST' },
+		createdAt: new Date('2024-01-01'),
+		updatedAt: new Date('2024-01-01'),
 	};
 
+	let service: LoginService;
+	let users: {
+		getUserByUsername: jest.Mock<UsersService['getUserByUsername']>;
+		getUserPasswordByUsername: jest.Mock<
+			UsersService['getUserPasswordByUsername']
+		>;
+	};
+	let jwt: { createToken: jest.Mock<JwtService['createToken']> };
+	let logger: { error: jest.Mock };
+
 	beforeEach(async () => {
-		const module: TestingModule = await Test.createTestingModule({
+		users = {
+			getUserByUsername: jest
+				.fn<UsersService['getUserByUsername']>()
+				.mockResolvedValue(user),
+			getUserPasswordByUsername: jest
+				.fn<UsersService['getUserPasswordByUsername']>()
+				.mockResolvedValue(credentials),
+		};
+		jwt = {
+			createToken: jest
+				.fn<JwtService['createToken']>()
+				.mockReturnValue({ token: 'signed-token' }),
+		};
+		logger = { error: jest.fn() };
+
+		const module = await Test.createTestingModule({
 			providers: [
 				LoginService,
-				{ provide: getRepositoryToken(User), useValue: mockUserRepository },
-				{ provide: JwtService, useValue: mockJwtService },
-				{ provide: WINSTON_LOGGER, useValue: mockLogger },
+				{ provide: UsersService, useValue: users },
+				{ provide: JwtService, useValue: jwt },
+				{ provide: WinstonLoggerService, useValue: logger },
 			],
 		}).compile();
 
-		service = module.get<LoginService>(LoginService);
-		userRepository = module.get(getRepositoryToken(User));
-		jwtService = module.get(JwtService);
+		service = module.get(LoginService);
 	});
 
-	afterEach(() => {
-		jest.clearAllMocks();
-	});
+	describe('authenticateUser', () => {
+		it('returns the authenticated username and role for a matching password', async () => {
+			await expect(
+				service.authenticateUser(username, password),
+			).resolves.toEqual({ username, role: 'ARTIST' });
+			expect(users.getUserByUsername).toHaveBeenCalledWith(username);
+			expect(users.getUserPasswordByUsername).toHaveBeenCalledWith(username);
+			expect(logger.error).not.toHaveBeenCalled();
+		});
 
-	it('doit être défini', () => {
-		expect(service).toBeDefined();
-	});
+		it.each([
+			['', password],
+			['   ', password],
+			[username, ''],
+			[username, '  '],
+		])('rejects missing or blank inputs', async (inputUser, inputPassword) => {
+			await expect(
+				service.authenticateUser(inputUser, inputPassword),
+			).rejects.toBeInstanceOf(BadRequestException);
+			expect(users.getUserByUsername).not.toHaveBeenCalled();
+		});
 
-	// --- SCÉNARIO 1 : SUCCÈS ---
-	describe('authenticateUser (Succès)', () => {
-		it("devrait retourner le nom d'utilisateur et le rôle si l'authentification réussit", async () => {
-			// Arrange
-			userRepository
-				.createQueryBuilder()
-				.getOne.mockResolvedValue(mockUserInDB);
+		it('rejects an unknown user before looking up credentials', async () => {
+			users.getUserByUsername.mockResolvedValue(null);
 
-			// Act
-			const result = await service.authenticateUser(
-				VALID_USERNAME,
-				VALID_PASSWORD,
-			);
+			await expect(
+				service.authenticateUser(username, password),
+			).rejects.toThrow(UnauthorizedException);
+			expect(users.getUserPasswordByUsername).not.toHaveBeenCalled();
+			expect(logger.error).not.toHaveBeenCalled();
+		});
 
-			// Assert
-			expect(userRepository.createQueryBuilder().getOne).toHaveBeenCalledTimes(
-				1,
-			);
-			expect(result).toEqual({
-				username: VALID_USERNAME,
-				role: ADMIN_ROLE_ID,
+		it('rejects an inactive account before looking up credentials', async () => {
+			users.getUserByUsername.mockResolvedValue({
+				...user,
+				isAccountActive: false,
 			});
-		});
-	});
 
-	// --- SCÉNARIO 2 : ÉCHEC - UTILISATEUR INCONNU ---
-	describe('authenticateUser (Échec - Utilisateur Inconnu)', () => {
-		it("devrait lever UnauthorizedException si l'utilisateur n'est pas trouvé", async () => {
-			// Arrange
-			userRepository.createQueryBuilder().getOne.mockResolvedValue(null);
-
-			// Assert
 			await expect(
-				service.authenticateUser('unknown', VALID_PASSWORD),
+				service.authenticateUser(username, password),
+			).rejects.toThrow('Votre compte a été désactivé.');
+			expect(users.getUserPasswordByUsername).not.toHaveBeenCalled();
+		});
+
+		it.each([
+			null,
+			{ passwordHash: '', passwordSalt: salt },
+			{ passwordHash: credentials.passwordHash, passwordSalt: '' },
+		])('rejects missing credentials', async (storedCredentials) => {
+			users.getUserPasswordByUsername.mockResolvedValue(storedCredentials);
+
+			await expect(
+				service.authenticateUser(username, password),
 			).rejects.toThrow(UnauthorizedException);
-			expect(userRepository.createQueryBuilder().getOne).toHaveBeenCalledTimes(
-				1,
-			);
+			expect(logger.error).not.toHaveBeenCalled();
 		});
-	});
 
-	// --- SCÉNARIO 3 : ÉCHEC - MOT DE PASSE INCORRECT ---
-	describe('authenticateUser (Échec - Mot de passe incorrect)', () => {
-		it('devrait lever UnauthorizedException si le mot de passe est incorrect', async () => {
-			// Arrange
-			userRepository
-				.createQueryBuilder()
-				.getOne.mockResolvedValue(mockUserInDB);
-
-			// Act & Assert (Le mock de scrypt/timingSafeEqual gérera l'échec pour un mot de passe différent)
+		it('rejects an incorrect password', async () => {
 			await expect(
-				service.authenticateUser(VALID_USERNAME, 'wrong_password'),
+				service.authenticateUser(username, 'wrong-password'),
 			).rejects.toThrow(UnauthorizedException);
-		});
-	});
-
-	// --- SCÉNARIO 4 : ÉCHEC - COMPTE INACTIF ---
-	describe('authenticateUser (Échec - Compte Inactif)', () => {
-		it('devrait lever UnauthorizedException si le compte est inactif', async () => {
-			// Arrange
-			const inactiveUser = { ...mockUserInDB, accountActive: false };
-			userRepository
-				.createQueryBuilder()
-				.getOne.mockResolvedValue(inactiveUser);
-
-			// Assert
-			await expect(
-				service.authenticateUser(VALID_USERNAME, VALID_PASSWORD),
-			).rejects.toThrow(
-				'Your account has been disabled. Please contact your webmaster.',
-			);
-		});
-	});
-
-	// --- SCÉNARIO 5 : ÉCHEC - DONNÉES INVALIDE (BadRequestException) ---
-	describe('authenticateUser (Échec - Données Invalides)', () => {
-		it("devrait lever BadRequestException si le nom d'utilisateur est manquant", async () => {
-			// Assert
-			await expect(
-				service.authenticateUser('', VALID_PASSWORD),
-			).rejects.toThrow(BadRequestException);
+			expect(logger.error).not.toHaveBeenCalled();
 		});
 
-		it('devrait lever UnauthorizedException si le rôle est invalide', async () => {
-			// Arrange
-			const invalidRoleUser = {
-				...mockUserInDB,
-				role: { id: 9999, name: 'INVALID_ROLE' } as any,
-			};
-			userRepository
-				.createQueryBuilder()
-				.getOne.mockResolvedValue(invalidRoleUser);
+		it('logs and rejects an invalid role after password verification', async () => {
+			users.getUserByUsername.mockResolvedValue({
+				...user,
+				role: { id: 99, title: 'INVALID' },
+			});
 
-			// Assert
 			await expect(
-				service.authenticateUser(VALID_USERNAME, VALID_PASSWORD),
+				service.authenticateUser(username, password),
 			).rejects.toThrow('Rôle utilisateur invalide.');
+			expect(logger.error).toHaveBeenCalledTimes(1);
+			expect(logger.error).toHaveBeenCalledWith(
+				`Rôle invalide récupéré pour l'utilisateur : ${username}. ID rôle : 99`,
+			);
+		});
+
+		it('logs and propagates unexpected dependency errors', async () => {
+			const error = new Error('database unavailable');
+			users.getUserPasswordByUsername.mockRejectedValue(error);
+
+			await expect(service.authenticateUser(username, password)).rejects.toBe(
+				error,
+			);
+			expect(logger.error).toHaveBeenCalledWith(
+				`Critical error during authentication of ${username}: Error: database unavailable`,
+			);
 		});
 	});
 
-	// --- SCÉNARIO 6 : GÉNÉRATION DU JETON ---
 	describe('generateFinalToken', () => {
-		it('devrait générer le jeton JWT avec le bon payload', () => {
-			// Arrange
-			const tokenMock = 'mocked_jwt_token';
-			jwtService.createToken.mockReturnValue({ token: tokenMock });
+		it.each<UserRole>(['ADMIN', 'ARTIST', 'PROVIDER', 'VISITOR'])(
+			'generates a token for the %s role',
+			(role) => {
+				expect(service.generateFinalToken(username, role)).toEqual({
+					username,
+					role,
+					jwt_token: 'signed-token',
+				});
+				expect(jwt.createToken).toHaveBeenCalledWith({ username, role });
+			},
+		);
 
-			// Act
-			const result = service.generateFinalToken(VALID_USERNAME, ADMIN_ROLE_ID);
+		it('rejects an empty username without creating a token', () => {
+			expect(() => service.generateFinalToken('', 'ARTIST')).toThrow(
+				BadRequestException,
+			);
+			expect(jwt.createToken).not.toHaveBeenCalled();
+		});
 
-			// Assert
-			expect(jwtService.createToken).toHaveBeenCalledWith({
-				username: VALID_USERNAME,
-				role: ADMIN_ROLE_ID,
+		it.each(['', 'INVALID'])(
+			'rejects a missing or invalid role without creating a token',
+			(role) => {
+				expect(() =>
+					service.generateFinalToken(username, role as UserRole),
+				).toThrow(BadRequestException);
+				expect(jwt.createToken).not.toHaveBeenCalled();
+			},
+		);
+
+		it('propagates token generation errors', () => {
+			const error = new Error('signing failed');
+			jwt.createToken.mockImplementation(() => {
+				throw error;
 			});
-			expect(result.jwt_token).toBe(tokenMock);
+
+			expect(() => service.generateFinalToken(username, 'ARTIST')).toThrow(
+				error,
+			);
 		});
 	});
 });

@@ -161,6 +161,9 @@ export class ArtworksService {
 				'[ Artwork Service ] Invalid search parameters',
 			);
 		const results = await this.artworksRepository.findAll(parsedParams.data);
+		if (!results || results.length === 0) {
+			throw new NotFoundError('[ Artwork Service ] No artworks found');
+		}
 		const totalItems = Number.parseInt(String(results[0].totalCount), 10);
 		const totalPages = calculateNbPages(totalItems, parsedParams.data.limit);
 		const previousPage = generatePageUrl(parsedParams.data, false, totalPages);

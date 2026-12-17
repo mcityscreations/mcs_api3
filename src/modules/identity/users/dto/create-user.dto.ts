@@ -21,29 +21,29 @@ export class CreateUserDto {
 		message:
 			"Catégorie non reconnue. Veuillez utiliser l'une des suivantes : PART, ENTR, ASSO.",
 	})
-	idCategory: string; // Ex: 'PART', 'ENTR', 'ASSO'
+	idCategory!: string; // Ex: 'PART', 'ENTR', 'ASSO'
 
 	// --- Informations Personnelles (mcs_people_individual_detail) ---
 	// Note : Ces champs ne seront utilisés que si idCategory est 'PART'
 	@IsString()
 	@IsNotEmpty({ message: 'Le nom de famille est obligatoire.' })
 	@MaxLength(50)
-	lastName: string;
+	lastName!: string;
 
 	@IsString()
 	@IsNotEmpty({ message: 'Le prénom est obligatoire.' })
 	@MaxLength(50)
-	firstName: string;
+	firstName!: string;
 
 	@IsString()
 	@IsNotEmpty({ message: "Le nom d'utilisateur est obligatoire." })
 	@MaxLength(80)
-	username: string;
+	username!: string;
 
 	// --- Information de Contact (mcs_people_contact_index) ---
 	@IsEmail({}, { message: "L'adresse e-mail n'est pas valide." })
 	@IsNotEmpty({ message: "L'adresse e-mail est obligatoire." })
-	email: string;
+	email!: string;
 
 	// --- Sécurité (users_index) ---
 	@IsString()
@@ -52,7 +52,7 @@ export class CreateUserDto {
 		message: 'Le mot de passe doit contenir au moins 8 caractères.',
 	})
 	@MaxLength(50)
-	password: string;
+	password!: string;
 
 	// 💡 Note : Les champs 'salt', 'idPerson', 'accountActive' seront gérés
 	// par le UsersService et ne sont pas inclus dans le DTO d'entrée.

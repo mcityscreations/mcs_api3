@@ -25,7 +25,7 @@ export class RolesGuard implements CanActivate {
 		const request: Request = context.switchToHttp().getRequest();
 
 		// The JWT payload is stored in request.user
-		const user = request.user;
+		const user = request.user as { role: UserRole } | undefined;
 
 		if (!user) {
 			// If the payload is missing, security check failed. Reject access

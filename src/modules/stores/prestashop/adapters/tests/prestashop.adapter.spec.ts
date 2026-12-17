@@ -1,167 +1,163 @@
-/* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/unbound-method */
-import { Test, TestingModule } from '@nestjs/testing';
-import axios from 'axios';
-import { PrestashopAdapter } from '../prestashop.adapter.js';
-import { InternalServerErrorException } from '@nestjs/common';
-import { StoresRepository } from '../../../repository/stores.repository.js';
-import { xmlValidator } from '../../../../../common/validators/xml.validators.js';
+import { Test } from '@nestjs/testing';
+import {
+	afterEach,
+	beforeEach,
+	describe,
+	expect,
+	it,
+	jest,
+} from '@jest/globals';
+import axios, { AxiosHeaders } from 'axios';
+import { PeopleService } from '../../../../content/people/people.service.js';
+import { CountryService } from '../../../../content/taxonomy/country/service/country.service.js';
+import { InternalError } from '../../../../../system/errors/index.js';
 import { WinstonLoggerService } from '../../../../../system/logger/logger-service/winston-logger.service.js';
-import { prestashopInvoiceListMock } from '../../schemas/mocks/invoice-list.mock.js';
+import { StoresRepository } from '../../../repository/stores.repository.js';
+import { PrestashopConfigService } from '../../configs/prestashop.config.js';
+import { PrestashopAdapter } from '../prestashop.adapter.js';
 
-describe('PrestashopAdapter', () => {
-	let service: PrestashopAdapter;
+describe('PrestashopAdapter.getLastInvoices', () => {
+	const apiUrl = 'https://store.example.test/api';
+	const authorizationKey = 'Basic test-key';
+	const multipleInvoices = `
+		<prestashop>
+			<order_invoices>
+				<order_invoice><id>43</id><id_order>20</id_order><number>100</number></order_invoice>
+				<order_invoice><id>44</id><id_order>21</id_order><number>101</number></order_invoice>
+			</order_invoices>
+		</prestashop>`;
+	const singleInvoice = `
+		<prestashop>
+			<order_invoices>
+				<order_invoice><id>43</id><id_order>20</id_order><number>100</number></order_invoice>
+			</order_invoices>
+		</prestashop>`;
 
-	beforeEach(async () => {
-		const module: TestingModule = await Test.createTestingModule({
-			providers: [PrestashopAdapter],
-		}).compile();
-
-		service = module.get<PrestashopAdapter>(PrestashopAdapter);
-	});
-
-	it('should be defined', function (this: void) {
-		expect(service).toBeDefined();
-	});
-});
-
-// 1. Mocking external dependencies
-jest.mock('axios');
-jest.mock('../../../common/validators/xml.validators.js');
-
-describe('PrestashopAdapter - getLastInvoices', () => {
-	let service: PrestashopAdapter;
-	let storesRepository: jest.Mocked<StoresRepository>;
-
-	const mockAxios = axios as jest.Mocked<typeof axios>;
-	const mockXmlValidator = xmlValidator as jest.MockedFunction<
-		typeof xmlValidator
-	>;
-	const mockLogger: jest.Mocked<Partial<WinstonLoggerService>> = {
-		log: jest.fn(),
-		error: jest.fn(),
-		warn: jest.fn(),
+	let adapter: PrestashopAdapter;
+	let repository: {
+		getLastPrestashopInvoiceID: jest.Mock<
+			StoresRepository['getLastPrestashopInvoiceID']
+		>;
 	};
+	let get: jest.Spied<typeof axios.get>;
 
 	beforeEach(async () => {
-		// Définition du mock pour le repository
-		const mockStoresRepository = {
-			getLastPrestashopInvoiceID: jest.fn(),
+		repository = {
+			getLastPrestashopInvoiceID:
+				jest.fn<StoresRepository['getLastPrestashopInvoiceID']>(),
 		};
+		get = jest.spyOn(axios, 'get');
 
-		const module: TestingModule = await Test.createTestingModule({
+		const module = await Test.createTestingModule({
 			providers: [
 				PrestashopAdapter,
 				{
-					provide: StoresRepository,
-					useValue: mockStoresRepository,
+					provide: PrestashopConfigService,
+					useValue: { url: apiUrl, authorizationKey },
 				},
+				{ provide: WinstonLoggerService, useValue: { log: jest.fn() } },
+				{ provide: StoresRepository, useValue: repository },
+				{ provide: PeopleService, useValue: {} },
+				{ provide: CountryService, useValue: {} },
 			],
 		}).compile();
-
-		service = module.get<PrestashopAdapter>(PrestashopAdapter);
-		storesRepository = module.get(StoresRepository);
-
-		// Configuration des propriétés privées / membres du service si nécessaire
-		(service as any).apiEndpoint = 'https://api.prestashop.com';
-		(service as any).authorizationKey = 'Basic XYZ123';
-		(service as any).logger = {
-			error: jest.fn(),
-		};
-
-		jest.clearAllMocks();
+		adapter = module.get(PrestashopAdapter);
 	});
 
-	describe("Quand aucune facture n'est stockée en base (lastInvoiceID === 0)", () => {
-		it("devrait récupérer toutes les factures depuis l'ID 1 et retourner le résultat parsé", async () => {
-			const mockRawXml = prestashopInvoiceListMock;
-			const mockParsedResult = {
-				prestashop: { order_invoices: [{ id: 43 }] },
-			};
+	afterEach(() => {
+		jest.restoreAllMocks();
+	});
 
-			storesRepository.getLastPrestashopInvoiceID.mockResolvedValue(0);
-			mockAxios.get.mockResolvedValue({ data: mockRawXml });
-			mockXmlValidator.mockReturnValue(mockParsedResult);
-
-			// Act
-			const result = await service.getLastInvoices();
-
-			// Assert
-			expect(
-				storesRepository.getLastPrestashopInvoiceID as jest.Mock,
-			).toHaveBeenCalledTimes(1);
-			expect(mockAxios.get as jest.Mock).toHaveBeenCalledWith(
-				'https://api.prestashop.com/order_invoices',
-				{
-					params: {
-						'filter[id]': '[1, 999999]',
-						display: 'full',
-					},
-					paramsSerializer: { indexes: null },
-					headers: { Authorization: 'Basic XYZ123' },
-				},
-			);
-			expect(mockXmlValidator).toHaveBeenCalledWith(
-				mockRawXml,
-				expect.anything(),
-				'invoice list',
-				'PrestaShop',
-			);
-			expect(result).toEqual(mockParsedResult);
+	function respondWith(xml: string) {
+		get.mockResolvedValue({
+			data: xml,
+			status: 200,
+			statusText: 'OK',
+			headers: {},
+			config: { headers: new AxiosHeaders() },
 		});
+	}
 
-		it("devrait logger l'erreur et lever une InternalServerErrorException si Axios échoue", async () => {
-			// Arrange
-			storesRepository.getLastPrestashopInvoiceID.mockResolvedValue(0);
-			const apiError = new Error('Network Error');
-			mockAxios.get.mockRejectedValue(apiError);
+	it('fetches all invoices from ID 1 and maps multiple XML records', async () => {
+		repository.getLastPrestashopInvoiceID.mockResolvedValue(0);
+		respondWith(multipleInvoices);
 
-			// Act & Assert
-			await expect(service.getLastInvoices()).rejects.toThrow(
-				InternalServerErrorException,
-			);
-			expect(mockLogger.error).toHaveBeenCalledWith(
-				'Error fetching invoices from PrestaShop',
-				'Network Error',
-			);
+		await expect(adapter.getLastInvoices()).resolves.toEqual([
+			{ id: '43', source_system: 'prestashop' },
+			{ id: '44', source_system: 'prestashop' },
+		]);
+		expect(repository.getLastPrestashopInvoiceID).toHaveBeenCalledTimes(1);
+		expect(get).toHaveBeenCalledTimes(1);
+		expect(get).toHaveBeenCalledWith(`${apiUrl}/order_invoices`, {
+			params: { 'filter[id]': '[1, 999999]', display: 'full' },
+			paramsSerializer: { indexes: null },
+			headers: { Authorization: authorizationKey },
 		});
 	});
 
-	describe('Quand des factures existent déjà en base (lastInvoiceID > 0)', () => {
-		it('devrait calculer nextInvoiceID (lastInvoiceID + 1) et filtrer la requête PrestaShop', async () => {
-			// Arrange
-			const lastID = 42;
-			const nextID = 43;
-			const mockRawXml = `
-				<prestashop xmlns:xlink="http://www.w3.org/1999/xlink">
-				<order_invoices>
-				<order_invoice>
-						<id><![CDATA[43]]></id>
-				</order_invoice>
-				</order_invoices>
-				</prestashop>`;
-			const mockParsedResult = {
-				prestashop: { order_invoices: [{ id: 43 }] },
-			};
+	it('fetches after the last stored ID and maps a single XML record', async () => {
+		repository.getLastPrestashopInvoiceID.mockResolvedValue(42);
+		respondWith(singleInvoice);
 
-			storesRepository.getLastPrestashopInvoiceID.mockResolvedValue(lastID);
-			mockAxios.get.mockResolvedValue({ data: mockRawXml });
-			mockXmlValidator.mockReturnValue(mockParsedResult);
-
-			// Act
-			const result = await service.getLastInvoices();
-
-			// Assert
-			expect(mockAxios.get).toHaveBeenCalledWith(
-				'https://api.prestashop.com/order_invoices',
-				{
-					params: {
-						'filter[id]': `[${nextID}, 999999]`,
-						display: 'full',
-					},
-					headers: { Authorization: 'Basic XYZ123' },
-				},
-			);
-			expect(result).toEqual(mockParsedResult);
+		await expect(adapter.getLastInvoices()).resolves.toEqual([
+			{ id: '43', source_system: 'prestashop' },
+		]);
+		expect(get).toHaveBeenCalledTimes(1);
+		expect(get).toHaveBeenCalledWith(`${apiUrl}/order_invoices`, {
+			params: { 'filter[id]': '[43, 999999]', display: 'full' },
+			headers: { Authorization: authorizationKey },
 		});
+	});
+
+	it.each([0, 42])(
+		'returns an empty list for an empty response when the last ID is %i',
+		async (lastId) => {
+			repository.getLastPrestashopInvoiceID.mockResolvedValue(lastId);
+			respondWith('<prestashop><order_invoices/></prestashop>');
+
+			await expect(adapter.getLastInvoices()).resolves.toEqual([]);
+		},
+	);
+
+	it.each([0, 42])(
+		'wraps HTTP failures when the last ID is %i',
+		async (lastId) => {
+			repository.getLastPrestashopInvoiceID.mockResolvedValue(lastId);
+			get.mockRejectedValue(new Error('Network error'));
+
+			await expect(adapter.getLastInvoices()).rejects.toEqual(
+				new InternalError(
+					'Error fetching invoices from PrestaShop: Error: Network error',
+				),
+			);
+		},
+	);
+
+	it.each([0, 42])(
+		'wraps invalid invoice data when the last ID is %i',
+		async (lastId) => {
+			repository.getLastPrestashopInvoiceID.mockResolvedValue(lastId);
+			respondWith(
+				'<prestashop><order_invoices><order_invoice><id>43</id></order_invoice></order_invoices></prestashop>',
+			);
+			const logError = jest
+				.spyOn(console, 'error')
+				.mockImplementation(() => {});
+
+			await expect(adapter.getLastInvoices()).rejects.toEqual(
+				new InternalError(
+					'Error fetching invoices from PrestaShop: InternalServerErrorException: Invalid invoice list data format received from PrestaShop',
+				),
+			);
+			expect(logError).toHaveBeenCalledTimes(1);
+		},
+	);
+
+	it('propagates repository failures without making an HTTP request', async () => {
+		const error = new Error('Database unavailable');
+		repository.getLastPrestashopInvoiceID.mockRejectedValue(error);
+
+		await expect(adapter.getLastInvoices()).rejects.toBe(error);
+		expect(get).not.toHaveBeenCalled();
 	});
 });

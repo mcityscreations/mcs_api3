@@ -26,11 +26,7 @@ import { WinstonLoggerService } from '../../../system/logger/logger-service/wins
 /** LOGIN SERVICE */
 
 // Converting scrypt to return a Promise
-const scrypt = promisify(scryptAsync) as (
-	password: string | Buffer,
-	salt: string | Buffer,
-	keylen: number,
-) => Promise<Buffer>;
+const scrypt = promisify(scryptAsync);
 
 @Injectable()
 export class LoginService {
@@ -85,11 +81,11 @@ export class LoginService {
 			}
 
 			// 4. Password check (scrypt)
-			const derivedKey: Buffer = await scrypt(
+			const derivedKey = (await scrypt(
 				password,
 				credentials.passwordSalt,
 				64,
-			);
+			)) as Buffer;
 			const storedKey = Buffer.from(credentials.passwordHash, 'hex');
 
 			// Secure comparison (timingSafeEqual)
