@@ -18,12 +18,17 @@
     "test:watch": "node --experimental-vm-modules node_modules/jest/bin/jest.js --watch",
     "test:cov": "jest --coverage",
     "test:debug": "node --inspect-brk -r tsconfig-paths/register -r ts-node/register node_modules/.bin/jest --runInBand",
-    "test:e2e": "jest --config ./test/jest-e2e.json"
+    "test:e2e": "jest --config ./test/jest-e2e.json",
+    "migrate:data": "ts-node -r tsconfig-paths/register src/cli/migrate-data.ts"
   },
   "overrides": {
     "picomatch": "^4.0.4",
     "path-to-regexp": "^8.3.0",
-    "js-yaml": "^4.1.2"
+    "js-yaml": "^4.1.2",
+    "glob": "^15.0.5",
+    "minimatch": "^11.0.13",
+    "semver": "^7.8.6",
+    "mongodb": "^7.10.1"
   },
   "dependencies": {
     "@bull-board/api": "^9.10.4",
@@ -51,6 +56,7 @@
     "class-transformer": "^0.5.1",
     "class-validator": "^0.14.3",
     "cookie-parser": "^1.4.7",
+    "entities": "^9.0.0",
     "express-jwt": "^8.5.1",
     "fast-xml-builder": "^1.2.0",
     "fast-xml-parser": "^5.5.9",
@@ -61,7 +67,7 @@
     "luxon": "^3.7.2",
     "multer": "^2.2.0",
     "nestjs-zod": "^5.1.1",
-    "nodemailer": "^9.0.1",
+    "nodemailer": "^10.6.7",
     "ovh": "^2.0.3",
     "passport": "^0.7.0",
     "passport-local": "^1.0.0",
