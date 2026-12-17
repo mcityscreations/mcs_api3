@@ -1,19 +1,10 @@
 import { Module } from '@nestjs/common';
-import { BullModule } from '@nestjs/bullmq';
-import { BullBoardModule } from '@bull-board/nestjs';
-import { BullMQAdapter } from '@bull-board/api/bullMQAdapter';
 import { SeoRepository } from './repositories/seo.repository.js';
+import { SeoService } from './services/seo.service.js';
+import { BackfillSeoArtworkService } from '../../../migrations-data/backfill-seo-slugs.service.js';
 
 @Module({
-	providers: [SeoRepository],
-	imports: [
-		BullModule.registerQueue({
-			name: 'seo.process-entity',
-		}),
-		BullBoardModule.forFeature({
-			name: 'seo.process-entity',
-			adapter: BullMQAdapter,
-		}),
-	],
+	providers: [SeoRepository, SeoService, BackfillSeoArtworkService],
+	exports: [SeoService],
 })
 export class SeoModule {}

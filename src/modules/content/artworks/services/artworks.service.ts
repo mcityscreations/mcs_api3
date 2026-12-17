@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
+import { SeoService } from '../../seo/services/seo.service.js';
 import type { ICreateArtworkI18n } from '../schemas/create-i18n.schema.js';
-import { slugGenerator } from '../../../../common/utils/slugGenerator.utils.js';
+import { slugGenerator } from '../../seo/utils/slug-generator.util.js';
 import { isUuidV7 } from '../../../../common/validators/isuuidv7.validator.js';
 import {
 	ValidationError,
@@ -39,6 +40,7 @@ export class ArtworksService {
 		private readonly userService: UsersService,
 		private readonly artistService: ArtistService,
 		private readonly urlsService: UrlsService,
+		private readonly seoService: SeoService,
 	) {}
 
 	public async addArtwork(username: string, artworkPayload: ICreateArtwork) {
@@ -134,6 +136,17 @@ export class ArtworksService {
 			await this.artworksRepository.addArtworkI18n(
 				i18nPayload as ICreateArtworkI18n[],
 			);
+			// Add SEO entity for the artwork
+			for (const i18nEntry of i18nPayload) {
+				await this.seoService.addSeoEntity({
+					idEntity: artworkReference.idPublic,
+					entityType: 'artwork',
+					entityReference: artworkReference.reference,
+					idLanguage: i18nEntry.idLanguage,
+					title: i18nEntry.title,
+					description: i18nEntry.description,
+				});
+			}
 			return artworkReference.idArtwork;
 		});
 	}

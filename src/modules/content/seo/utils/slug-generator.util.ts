@@ -1,4 +1,4 @@
-import { ValidationError } from '../../system/errors/index.js';
+import { ValidationError } from '../../../../system/errors/index.js';
 export function slugGenerator(input: string): string {
 	if (!input || typeof input !== 'string') {
 		throw new ValidationError(

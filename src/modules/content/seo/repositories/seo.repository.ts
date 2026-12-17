@@ -1,32 +1,55 @@
 import { Injectable } from '@nestjs/common';
 import { PostgreSQLService } from '../../../../system/database/postgresql/postgresql.service.js';
-import type {
-	ICreateSeoArtwork,
-	ISeoArtwork,
-} from '../schemas/seo-artwork.schema.js';
+import type { ICreateSeoEntityRepo } from '../schemas/seo-create-entity.schema.js';
 
 @Injectable()
 export class SeoRepository {
 	constructor(private readonly postgreSQLService: PostgreSQLService) {}
 	public async addArtwork(
-		payload: ICreateSeoArtwork,
-	): Promise<ISeoArtwork | null> {
-		const query = `INSERT INTO seo_artwork (id_artwork, id_language, slug, relative_path, meta_title, meta_description, is_canonical)
-			VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id_public AS id, id_artwork AS "idArtwork", id_language AS "idLanguage", slug, relative_path AS "relativePath", meta_title AS "metaTitle", meta_description AS "metaDescription", is_canonical AS "isCanonical", created_at AS "createdAt", updated_at AS "updatedAt"`;
+		payload: ICreateSeoEntityRepo,
+	): Promise<string | null> {
+		const query = `
+		WITH entity_data AS (
+			SELECT
+				te.id_entity AS "idEntity",
+				tei18n.slug AS "slug"
+			FROM taxonomy.entity te
+			INNER JOIN taxonomy.entity_i18n tei18n ON te.id_entity = tei18n.id_entity
+			WHERE te.title=$7 AND tei18n.id_language=$2
+		),
+		artwork_data AS (
+			SELECT
+				ca.reference AS "reference",
+				ca.id_artwork AS "idArtwork",
+				ca.id_category AS "idCategory"
+			FROM content.artwork ca
+			WHERE ca.id_public=$1
+		),
+		category_data AS (
+			SELECT
+				tseoc.id_category AS "idCategory",
+				tseoc.slug AS "slug"
+			FROM seo.category_metadata tseoc
+			INNER JOIN content.artwork ca ON tseoc.id_category = ca.id_category
+			WHERE ca.id_public=$1 AND tseoc.id_language=$2
+		)
+		INSERT INTO seo.artwork_metadata (id_artwork, id_language, slug, relative_path, meta_title, meta_description, is_canonical)
+			VALUES ((SELECT "idArtwork" FROM artwork_data), $2, $3::text, CONCAT((SELECT "slug" FROM entity_data), '/', (SELECT "slug" FROM category_data), '/', (SELECT "reference" FROM artwork_data), '-', $3::text), $4, $5, $6)
+		RETURNING id_public`;
 		const values = [
-			payload.idArtwork,
+			payload.idEntity,
 			payload.idLanguage,
 			payload.slug,
-			payload.relativePath,
-			payload.metaTitle,
-			payload.metaDescription,
+			payload.title,
+			payload.description,
 			payload.isCanonical,
+			payload.entityType,
 		];
-		const result = await this.postgreSQLService.execute<ISeoArtwork>(
+		const result = await this.postgreSQLService.execute<{ id_public: string }>(
 			query,
 			values,
 			'standard',
 		);
-		return result[0] ?? null;
+		return result[0]?.id_public ?? null;
 	}
 }

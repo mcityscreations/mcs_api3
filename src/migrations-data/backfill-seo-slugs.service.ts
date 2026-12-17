@@ -1,14 +1,27 @@
 import { Injectable, Logger } from '@nestjs/common';
+import { ICreateSeoEntity } from '../modules/content/seo/schemas/seo-create-entity.schema.js';
 import { PostgreSQLService } from '../system/database/postgresql/postgresql.service.js'; // ou votre client/service DB
+import { SeoService } from '../modules/content/seo/services/seo.service.js';
+import { decodeHTML } from 'entities';
 
 @Injectable()
 export class BackfillSeoArtworkService {
 	private readonly logger = new Logger(BackfillSeoArtworkService.name);
 
-	constructor(private readonly dataSource: PostgreSQLService
+	constructor(
+		private readonly dataSource: PostgreSQLService,
+		private readonly seoService: SeoService,
+	) {}
 
-    ) {}
+	/**
+	 * 
+	 * @tutorial
+	 *  # 1. Simulation without writing (recommended before actual execution)
+		npm run migrate:data -- backfill-seo --dry-run
 
+		# 2. Real execution
+		npm run migrate:data -- backfill-seo
+	 */
 	async run(
 		options: { dryRun?: boolean; batchSize?: number } = {},
 	): Promise<void> {
@@ -19,24 +32,32 @@ export class BackfillSeoArtworkService {
 			`Démarrage migration (dryRun=${dryRun}, batchSize=${batchSize})`,
 		);
 
-		let lastSubjectId = 0;
+		let lastArtworkId = 0;
 		let totalUpdated = 0;
 
 		while (true) {
 			const rows: Array<{
-				id_subject: string;
-				id_language: string;
-				slug: string;
-			}> = await this.dataSource.query(
+				idArtwork: number;
+				idPublic: string;
+				idLanguage: string;
+				title: string;
+				description: string;
+			}> = await this.dataSource.execute(
 				`
-          SELECT id_subject, id_language, slug
-          FROM seo.subject_metadata
-          WHERE id_subject > $1
-            AND relative_path = ''
-          ORDER BY id_subject ASC
-          LIMIT $2
-          `,
-				[lastSubjectId, batchSize],
+					SELECT
+						cai18n.id_language AS "idLanguage",
+						cai18n.title AS "title",
+						cai18n.description AS "description",
+						ca.id_artwork AS "idArtwork",
+						ca.id_public AS "idPublic"
+					FROM content.artwork_i18n cai18n
+					LEFT JOIN content.artwork ca ON ca.id_artwork = cai18n.id_artwork
+					WHERE cai18n.id_artwork > $1 AND cai18n.id_language = $2
+					ORDER BY cai18n.id_artwork
+					LIMIT $3
+          		`,
+				[lastArtworkId, 'fr', batchSize],
+				'standard',
 			);
 
 			if (rows.length === 0) {
@@ -44,27 +65,22 @@ export class BackfillSeoArtworkService {
 			}
 
 			if (!dryRun) {
-				await this.dataSource.transaction(async (manager) => {
-					for (const row of rows) {
-						const normalizedPath = `/${row.id_language}/${row.slug.toLowerCase()}`;
-						await manager.query(
-							`
-              UPDATE seo.subject_metadata
-              SET relative_path = $1,
-                  updated_at = now()
-              WHERE id_subject = $2
-                AND id_language = $3
-              `,
-							[normalizedPath, row.id_subject, row.id_language],
-						);
-					}
-				});
+				for (const row of rows) {
+					const payload: ICreateSeoEntity = {
+						idEntity: row.idPublic,
+						entityType: 'artwork',
+						idLanguage: row.idLanguage,
+						title: decodeHTML(row.title),
+						description: decodeHTML(row.description),
+					};
+					await this.seoService.addSeoEntity(payload);
+				}
 			}
 
 			totalUpdated += rows.length;
-			lastSubjectId = Number(rows[rows.length - 1].id_subject);
+			lastArtworkId = Number(rows[rows.length - 1].idArtwork);
 			this.logger.log(
-				`Traité ${totalUpdated} lignes (dernier id_subject=${lastSubjectId})`,
+				`Traité ${totalUpdated} lignes (dernier id_artwork=${lastArtworkId})`,
 			);
 		}
 

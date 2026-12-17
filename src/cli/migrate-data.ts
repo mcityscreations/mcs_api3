@@ -1,6 +1,6 @@
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from '../app.module.js';
-import { BackfillSeoSlugsService } from '../migrations-data/backfill-seo-slugs.service.js';
+import { BackfillSeoArtworkService } from '../migrations-data/backfill-seo-slugs.service.js';
 
 async function bootstrap() {
 	const args = process.argv.slice(2);
@@ -14,8 +14,8 @@ async function bootstrap() {
 
 	try {
 		switch (command) {
-			case 'backfill-seo-slugs': {
-				const service = app.get(BackfillSeoSlugsService);
+			case 'backfill-seo': {
+				const service = app.get(BackfillSeoArtworkService);
 				await service.run({ dryRun, batchSize: 500 });
 				break;
 			}

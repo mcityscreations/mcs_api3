@@ -1,8 +1,8 @@
 import { z } from 'zod';
 
-export const SeoArtworkSchema = z.object({
+export const SeoEntitySchema = z.object({
 	id: z.uuidv7().describe('ID of the SEO entry'),
-	idArtwork: z.uuidv7().describe('Reference of the artwork'),
+	idEntity: z.uuidv7().describe('Public ID of the entity'),
 	idLanguage: z.string().describe('Language ID of the SEO entry'),
 	slug: z.string().describe('Slug of the resource'),
 	relativePath: z.string().describe('Relative path of the resource'),
@@ -12,11 +12,4 @@ export const SeoArtworkSchema = z.object({
 	createdAt: z.string().describe('Creation date of the SEO entry'),
 	updatedAt: z.string().describe('Last update date of the SEO entry'),
 });
-export type ISeoArtwork = z.infer<typeof SeoArtworkSchema>;
-
-export const CreateSeoArtworkSchema = SeoArtworkSchema.omit({
-	id: true,
-	createdAt: true,
-	updatedAt: true,
-});
-export type ICreateSeoArtwork = z.infer<typeof CreateSeoArtworkSchema>;
+export type ISeoArtwork = z.infer<typeof SeoEntitySchema>;
