@@ -141,7 +141,7 @@ export class ArtworksService {
 	public async findOne(artworkId: string, languageId: string | null) {
 		if (!artworkId)
 			throw new ValidationError('[ Artwork Service ] Invalid artwork ID');
-		const parsedLanguageId = languageId ? languageId : 'en';
+		const parsedLanguageId = languageId ?? 'en';
 		const result = isUuidV7(artworkId)
 			? await this.artworksRepository.findOne(artworkId, parsedLanguageId, true)
 			: await this.artworksRepository.findOne(
@@ -189,7 +189,6 @@ export class ArtworksService {
 						: null,
 			},
 		};
-		return results;
 	}
 }
 
