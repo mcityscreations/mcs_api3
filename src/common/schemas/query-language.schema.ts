@@ -6,6 +6,5 @@ export const LanguageQuerySchema = z.object({
 		.regex(/^[a-z]{2}$/, {
 			message: 'Language code must be a two-letter ISO 639-1 code.',
 		})
-		.nullable()
-		.optional(),
+		.default('en'),
 });

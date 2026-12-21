@@ -4,7 +4,7 @@ import { createMessageEnvelopeSchema } from '../../common/contracts/base-event.c
 import type { IMessageEnvelope } from '../../common/contracts/base-event.contract.js';
 
 // 1. Generic schema for a job descriptor with a specific payload type
-export const createJobDescriptorSchema = <T extends z.ZodTypeAny>(
+export const createJobDescriptorSchema = <T extends z.ZodType>(
 	payloadSchema: T,
 ) =>
 	z.object({

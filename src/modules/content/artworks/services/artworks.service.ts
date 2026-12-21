@@ -6,6 +6,7 @@ import { isUuidV7 } from '../../../../common/validators/isuuidv7.validator.js';
 import {
 	ValidationError,
 	NotFoundError,
+	BadRequestError,
 } from '../../../../system/errors/index.js';
 import { TransactionManager } from '../../../../system/database/postgresql/transactions/transaction-manager.service.js';
 import { UrlsService } from '../../../../system/urls/urls.service.js';
@@ -43,7 +44,14 @@ export class ArtworksService {
 		private readonly seoService: SeoService,
 	) {}
 
-	public async addArtwork(username: string, artworkPayload: ICreateArtwork) {
+	public async addArtwork(
+		username: string,
+		artworkPayload: ICreateArtwork,
+	): Promise<{
+		idArtwork: number;
+		reference: string;
+		idPublic: string;
+	} | null> {
 		// Get person ID from the username
 		const personID = await this.userService.getPersonIDByUsername(username);
 		if (!personID)
@@ -89,7 +97,7 @@ export class ArtworksService {
 			keywords.push(keywordData.id);
 		}
 		// Start transaction
-		await this.transactionManager.run(async () => {
+		return this.transactionManager.run(async () => {
 			// Add main artwork data and get the generated reference
 			const artworkReference =
 				await this.artworksRepository.addArtwork(artworkPayload);
@@ -147,13 +155,13 @@ export class ArtworksService {
 					description: i18nEntry.description,
 				});
 			}
-			return artworkReference.idArtwork;
+			return artworkReference;
 		});
 	}
 
 	public async findOne(artworkId: string, languageId: string | null) {
 		if (!artworkId)
-			throw new ValidationError('[ Artwork Service ] Invalid artwork ID');
+			throw new BadRequestError('[ Artwork Service ] Invalid artwork ID');
 		const parsedLanguageId = languageId ?? 'en';
 		const result = isUuidV7(artworkId)
 			? await this.artworksRepository.findOne(artworkId, parsedLanguageId, true)

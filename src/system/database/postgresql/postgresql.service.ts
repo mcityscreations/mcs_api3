@@ -4,7 +4,12 @@ import type { PoolClient, QueryResult, PoolConfig } from 'pg';
 import { isErrorWithMessage } from '../../../common/validators/error.validators.js';
 import { WinstonLoggerService } from '../../logger/logger-service/winston-logger.service.js';
 import { IDatabaseService } from '../database.interfaces.js';
-import { InternalError, ServiceUnavailableError } from '../../errors/index.js';
+import {
+	InternalError,
+	ServiceUnavailableError,
+	ConflictError,
+	ForbiddenError,
+} from '../../errors/index.js';
 import { TransactionContext } from './transactions/transaction-context.service.js';
 
 export type DatabasePool = 'standard' | 'security';
@@ -120,13 +125,13 @@ export class PostgreSQLService implements OnModuleInit, IDatabaseService {
 			return new ServiceUnavailableError('Database connection limit reached.');
 		}
 		if (errorCode === '28P01') {
-			return new InternalError('Database access denied.');
+			return new ForbiddenError('Database access denied.');
 		}
 		if (errorCode === '42601') {
 			return new InternalError('SQL Syntax Error.');
 		}
 		if (errorCode === '23505') {
-			return new InternalError('Duplicate entry violation.');
+			return new ConflictError('Duplicate entry violation.');
 		}
 		if (errorCode === '23503') {
 			return new InternalError('Foreign key violation.');

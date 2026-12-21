@@ -8,3 +8,5 @@ export const SearchResultSchema = z.object({
 	totalCount: z.number().nullable().optional(),
 });
 export type ISearchResult = z.infer<typeof SearchResultSchema>;
+export const SearchResultArraySchema = z.array(SearchResultSchema);
+export type ISearchResultArray = z.infer<typeof SearchResultArraySchema>;

@@ -7,3 +7,5 @@ export * from './bad-request.error.js';
 export * from './conflict.error.js';
 export * from './service-unavailable.error.js';
 export * from './forbidden.error.js';
+export * from './unauthorized.error.js';
+export * from './too-many-requests.error.js';
