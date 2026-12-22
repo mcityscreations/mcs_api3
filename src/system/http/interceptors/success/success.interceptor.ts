@@ -4,26 +4,17 @@ import {
 	Injectable,
 	NestInterceptor,
 } from '@nestjs/common';
+import type { ISuccessResponse } from '../../schemas/success.schema.js';
 import { Request, Response } from 'express';
 import { catchError, Observable, map } from 'rxjs';
-
-export interface IResponse<T> {
-	success: boolean;
-	statusCode: number;
-	path: string;
-	method: string;
-	data: T;
-	metaData?: Record<string, unknown> | null;
-	timestamp: string;
-	version: string;
-}
+import type { IMetadata } from '../../schemas/metadata.schema.js';
 
 @Injectable()
 export class SuccessInterceptor implements NestInterceptor {
 	intercept<T = any>(
 		context: ExecutionContext,
 		next: CallHandler<T>,
-	): Observable<IResponse<T>> {
+	): Observable<ISuccessResponse<T>> {
 		const request: Request = context.switchToHttp().getRequest();
 		const response: Response = context.switchToHttp().getResponse();
 
@@ -52,10 +43,8 @@ export class SuccessInterceptor implements NestInterceptor {
 					data: parsedData,
 					metaData:
 						data && typeof data === 'object' && 'metaData' in data
-							? (((data as { metaData?: unknown }).metaData ?? null) as Record<
-									string,
-									unknown
-								> | null)
+							? (((data as { metaData?: unknown }).metaData ??
+									null) as IMetadata | null)
 							: null,
 					timestamp: new Date().toISOString(),
 					version: 'v3',

@@ -1,4 +1,50 @@
+import { ZodValidationPipe } from 'nestjs-zod';
+import { SearchParamsDto } from '../dtos/search-params.dto.js';
 import { SearchParamsSchema } from './search-params.schema.js';
+
+describe('SearchParamsSchema query parameters', () => {
+	it('accepts known parameters and applies defaults', () => {
+		expect(SearchParamsSchema.parse({ category: 'painting' })).toMatchObject({
+			category: 'painting',
+			page: 1,
+			limit: 25,
+		});
+	});
+
+	it('rejects unknown parameters, even alongside known parameters', () => {
+		const result = SearchParamsSchema.safeParse({
+			category: 'painting',
+			unknown: 'value',
+		});
+
+		expect(result.success).toBe(false);
+		if (!result.success) {
+			expect(result.error.issues).toEqual(
+				expect.arrayContaining([
+					expect.objectContaining({
+						code: 'unrecognized_keys',
+						keys: ['unknown'],
+					}),
+				]),
+			);
+		}
+	});
+
+	it('rejects unknown query parameters with a 400 response through the validation pipe', () => {
+		const pipe = new ZodValidationPipe();
+		let error: unknown;
+		try {
+			pipe.transform(
+				{ unknown: 'value' },
+				{ type: 'query', metatype: SearchParamsDto },
+			);
+		} catch (caughtError: unknown) {
+			error = caughtError;
+		}
+
+		expect(error).toMatchObject({ status: 400 });
+	});
+});
 
 describe('SearchParamsSchema date', () => {
 	it.each(['2024', '2024-02-29'])('accepts %s', (date) => {

@@ -21,3 +21,8 @@ export const UtcDateSchema = z.coerce
 	.date()
 	.transform((date) => date.toISOString())
 	.pipe(z.iso.datetime());
+
+export const DateToISOStringSchema = z
+	.date()
+	.transform((date) => date.toISOString())
+	.pipe(z.iso.datetime());

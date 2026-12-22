@@ -1,5 +1,5 @@
 import { ConfigService } from '@nestjs/config';
-import { afterAll, beforeAll, describe, expect, it } from '@jest/globals';
+import { afterAll, beforeAll, describe, expect, it, jest } from '@jest/globals';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ArtworksService } from './artworks.service.js';
@@ -21,6 +21,7 @@ import { PostgreSQLService } from '../../../../system/database/postgresql/postgr
 import { UsersService } from '../../../identity/users/users.service.js';
 import { ArtistService } from '../../artist/service/artist.service.js';
 import { UrlsService } from '../../../../system/urls/urls.service.js';
+import { SeoService } from '../../seo/services/seo.service.js';
 
 type TaxonomyFixture = {
 	categoryId: string;
@@ -35,6 +36,7 @@ describe('ArtworksService integration', () => {
 	let service: ArtworksService;
 	let dbService: PGSQLTestService;
 	let fixture: TaxonomyFixture;
+	const addSeoEntity = jest.fn<SeoService['addSeoEntity']>();
 
 	beforeAll(async () => {
 		loadEnvFile();
@@ -69,6 +71,7 @@ describe('ArtworksService integration', () => {
 			usersService,
 			artistService,
 			new UrlsService(configService),
+			{ addSeoEntity } as unknown as SeoService,
 		);
 		fixture = await loadFixture(dbService);
 	});
@@ -132,6 +135,7 @@ describe('ArtworksService integration', () => {
 				artworkPayload.idArtist,
 			),
 		).toBe(0);
+		expect(addSeoEntity).not.toHaveBeenCalled();
 	});
 });
 

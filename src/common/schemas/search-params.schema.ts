@@ -20,7 +20,7 @@ const searchDate = z
 	);
 
 export const SearchParamsSchema = z
-	.object({
+	.strictObject({
 		entity: z
 			.enum(ENTITY_VALUES)
 			.optional()

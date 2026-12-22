@@ -11,6 +11,7 @@ import { TransactionManager } from '../../../system/database/postgresql/transact
 import { SecurityModule } from '../../security/security.module.js';
 import { ArtistModule } from '../artist/artist.module.js';
 import { UsersModule } from '../../identity/users/users.module.js';
+import { SeoModule } from '../seo/seo.module.js';
 
 @Module({
 	providers: [ArtworksService, ArtworksRepository, TransactionManager],
@@ -24,6 +25,7 @@ import { UsersModule } from '../../identity/users/users.module.js';
 		SecurityModule,
 		ArtistModule,
 		UsersModule,
+		SeoModule,
 	],
 })
 export class ArtworksModule {}
