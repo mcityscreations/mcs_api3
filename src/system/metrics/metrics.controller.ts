@@ -1,8 +1,10 @@
 // src/system/metrics/metrics.controller.ts
 import { Controller, Get, Res } from '@nestjs/common';
+import { ApiExcludeController } from '@nestjs/swagger';
 import type { Response } from 'express';
 import { register } from 'prom-client';
 
+@ApiExcludeController(true)
 @Controller('metrics')
 export class MetricsController {
 	/**
