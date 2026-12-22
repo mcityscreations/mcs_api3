@@ -3,8 +3,9 @@ import { AppModule } from './app.module.js';
 import helmet from 'helmet';
 import cookieParser from 'cookie-parser';
 import { ConfigService } from '@nestjs/config';
+import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { corsFactory } from './modules/security/cors/cors.factory.js';
-import { ZodValidationPipe } from 'nestjs-zod';
+import { cleanupOpenApiDoc, ZodValidationPipe } from 'nestjs-zod';
 import { WinstonLoggerService } from './system/logger/logger-service/winston-logger.service.js';
 
 async function bootstrap() {
@@ -46,6 +47,19 @@ async function bootstrap() {
 
 	// Applying Zod validation pipe globally
 	app.useGlobalPipes(new ZodValidationPipe());
+
+	const swaggerConfig = new DocumentBuilder()
+		.setTitle('McityS API')
+		.setDescription('McityS API documentation')
+		.setVersion('3.1.1')
+		.addBearerAuth(
+			{ type: 'http', scheme: 'bearer', bearerFormat: 'JWT' },
+			'bearer',
+		)
+		.addCookieAuth('auth_token', { type: 'apiKey', in: 'cookie' }, 'auth_token')
+		.build();
+	const openApiDocument = SwaggerModule.createDocument(app, swaggerConfig);
+	SwaggerModule.setup('docs', app, cleanupOpenApiDoc(openApiDocument));
 
 	await app.listen(process.env.PORT ?? 4000, '0.0.0.0');
 }

@@ -20,6 +20,7 @@ export class ArtworksRepository {
 	public async addArtwork(artwork: ICreateArtwork): Promise<{
 		idArtwork: number;
 		reference: string;
+		idPublic: string;
 	} | null> {
 		const sqlRequest = `
         WITH new_artwork AS (
@@ -32,7 +33,7 @@ export class ArtworksRepository {
 				$5,
 				$6
 			)
-			RETURNING id_artwork AS "idArtwork", reference
+			RETURNING id_artwork AS "idArtwork", reference, id_public AS "idPublic"
 		),
 		ins_dimensions AS (
 			INSERT INTO content.artwork_dimensions (id_artwork, height, width, depth)
@@ -52,12 +53,13 @@ export class ArtworksRepository {
 			CROSS JOIN unnest($11::uuid[]) AS keywords(id_public)
 			INNER JOIN taxonomy.keyword tk ON tk.id_public = keywords.id_public::uuid
 		)
-		SELECT "idArtwork", reference FROM new_artwork
+		SELECT "idArtwork", reference, "idPublic" FROM new_artwork
         `;
 
 		const result = await this.dbService.execute<{
 			idArtwork: number;
 			reference: string;
+			idPublic: string;
 		}>(sqlRequest, [
 			artwork.idArtist,
 			artwork.releaseDate,
