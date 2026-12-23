@@ -2,11 +2,9 @@ CREATE VIEW taxonomy.static_translations AS
 SELECT
     tuk.key_code AS uiKey,
     tuk.description AS uiDescription,
-    jsonb_build_object(
-        'moduleName', tum.name,
-        'moduleDescription', tum.description,
-        'translations', trans_data.content
-    ) AS translations
+    tum.name AS moduleName,
+    tum.description AS moduleDescription,
+    trans_data.content AS translations
 FROM taxonomy.ui_key tuk
 INNER JOIN taxonomy.ui_module tum ON tuk.id_ui_module = tum.id_ui_module
 LEFT JOIN LATERAL (
@@ -21,16 +19,15 @@ LEFT JOIN LATERAL (
             'seo', (
                 SELECT jsonb_agg(jsonb_build_object(
                     'slug', s.slug, 
-                    'lang', ls.slug,
                     'relativePath', s.relative_path,
                     'metaTitle', s.meta_title,
                     'metaDescription', s.meta_description,
                     'lastUpdate', s.updated_at,
                     'isCanonical', s.is_canonical
                 ))
-                FROM seo.ui_metadata s
-                JOIN taxonomy.language ls ON s.id_language = ls.id_language
+                FROM seo.ui_navigation_metadata s
                 WHERE s.id_ui_key = tuk.id_ui_key
+                AND s.id_language = l.id_language
             )
         ))
     ) as content

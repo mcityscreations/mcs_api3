@@ -2,49 +2,98 @@
 import z from 'zod';
 
 /** Output example
- * {
-  "static": {
-    "nav": {
-      "home": [
-        { "lang": "fr", "value": "Accueil", "metadata": { "lastUpdated": "2024-01-01" } },
-        { "lang": "en", "value": "Home", "metadata": { "lastUpdated": "2024-01-01" } }
-      ],
-      "aboutUs": [
-        { "lang": "fr", "value": "À propos" },
-        { "lang": "en", "value": "About Us" }
-      ]
+ * 
+ * nav:
+ *  home: {
+ *  "uiKey": "home",
+ *  "moduleName": "MCS Common",
+ *  "uiDescription": "Home page translations",
+    "translations": {
+      "en": {
+        "seo": [
+          {
+            "slug": "",
+            "metaTitle": "Mcitys - The digital portal of the French artist Yves-Léonardo Marchon",
+            "lastUpdate": "2026-01-25T18:59:40.619661+01:00",
+            "isCanonical": true,
+            "relativePath": "/",
+            "metaDescription": "Mcitys is the digital portal of French artist Yves-Léonardo Marchon. Discover his latest works and subscribe to the newsletter to stay informed."
+          }
+        ],
+        "value": "Home",
+        "metadata": {
+          "createdAt": "2026-12-22T16:39:29.655273+01:00",
+          "updatedAt": "2026-12-22T16:39:29.655273+01:00"
+        }
+      },
+      "fr": {
+        "seo": [
+          {
+            "slug": "",
+            "metaTitle": "Mcitys - le portail numérique de l'artiste français Yves-Léonardo Marchon",
+            "lastUpdate": "2026-01-25T18:53:17.075053+01:00",
+            "isCanonical": false,
+            "relativePath": "/",
+            "metaDescription": "Mcitys est le portail numérique de l'artiste français Yves-Léonardo Marchon. Découvrez ses dernières réalisations et inscrivez-vous à la newsletter pour rester informé."
+          }
+        ],
+        "value": "Accueil",
+        "metadata": {
+          "createdAt": "2026-12-22T16:39:29.655273+01:00",
+          "updatedAt": "2026-12-22T16:39:29.655273+01:00"
+        }
+      }
     },
-    "button": {
-      "submit": [
-        { "lang": "fr", "value": "Envoyer" },
-        { "lang": "en", "value": "Submit" }
-      ]
-    }
-  },
-}
+    "moduleDescription": "Common keys used accross Mcitys system."
+  }
 
 */
 
 export const TranslationEntrySchema = z.object({
-	lang: z.string().length(2), // "fr", "en", etc.
 	value: z.string(), // The translation (ex: "Accueil")
+	seo: z
+		.array(
+			z.object({
+				slug: z.string().optional(),
+				relativePath: z.string().nullable().optional(),
+				isCanonical: z.boolean().nullable().optional(),
+				metaTitle: z.string().nullable().optional(),
+				metaDescription: z.string().nullable().optional(),
+				lastUpdate: z.string().nullable().optional(),
+			}),
+		)
+		.optional(),
 	metadata: z
-		.record(z.string(), z.union([z.string(), z.number(), z.boolean()]))
+		.object({
+			createdAt: z.string(),
+			updatedAt: z.string(),
+		})
 		.optional(),
 });
 export type ITranslationEntry = z.infer<typeof TranslationEntrySchema>;
 
+export const TranslationDescriptionSchema = z.object({
+	uiKey: z.string(),
+	uiDescription: z.string(),
+	moduleName: z.string(),
+	moduleDescription: z.string(),
+	translations: z.record(z.string(), z.array(TranslationEntrySchema)),
+});
+export type ITranslationDescription = z.infer<
+	typeof TranslationDescriptionSchema
+>;
+
 export const NavTranslationSchema = z.object({
-	home: z.array(TranslationEntrySchema),
-	aboutUs: z.array(TranslationEntrySchema),
-	contact: z.array(TranslationEntrySchema),
-	exhibitions: z.array(TranslationEntrySchema),
-	blog: z.array(TranslationEntrySchema),
-	termsAndConditions: z.array(TranslationEntrySchema),
-	privacyPolicy: z.array(TranslationEntrySchema),
-	legalNotice: z.array(TranslationEntrySchema),
-	store: z.array(TranslationEntrySchema),
-	artworks: z.array(TranslationEntrySchema),
+	home: z.record(z.string(), TranslationDescriptionSchema),
+	aboutUs: z.record(z.string(), TranslationDescriptionSchema),
+	contact: z.record(z.string(), TranslationDescriptionSchema),
+	exhibitions: z.record(z.string(), TranslationDescriptionSchema),
+	blog: z.record(z.string(), TranslationDescriptionSchema),
+	termsAndConditions: z.record(z.string(), TranslationDescriptionSchema),
+	privacyPolicy: z.record(z.string(), TranslationDescriptionSchema),
+	legalNotice: z.record(z.string(), TranslationDescriptionSchema),
+	store: z.record(z.string(), TranslationDescriptionSchema),
+	artworks: z.record(z.string(), TranslationDescriptionSchema),
 });
 export type INavTranslations = z.infer<typeof NavTranslationSchema>;
 
