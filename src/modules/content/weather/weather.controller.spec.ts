@@ -32,6 +32,39 @@ describe('WeatherController', () => {
 		expect(controller).toBeDefined();
 	});
 
+	it.each(['/weather/last1h', '/weather/last24h'])(
+		'documents errors for GET %s',
+		(path) => {
+			const document = cleanupOpenApiDoc(
+				SwaggerModule.createDocument(app, new DocumentBuilder().build()),
+			);
+			const responses = document.paths[path].get!.responses;
+			for (const [statusCode, description, code] of [
+				[429, 'Too many requests', 'TOO_MANY_REQUESTS'],
+				[500, 'An unexpected server error occurred', 'INTERNAL_SERVER_ERROR'],
+			] as const) {
+				expect(responses[statusCode]).toMatchObject({
+					description,
+					content: {
+						'application/json': {
+							example: {
+								success: false,
+								statusCode,
+								code,
+								message: description,
+								correlationId: 'a1b2c3d4-e5f6-7g8h-9i0j-k1l2m3n4o5p6',
+								path,
+								method: 'GET',
+								timestamp: '2026-12-21T11:19:11.501Z',
+								version: 'v3',
+							},
+						},
+					},
+				});
+			}
+		},
+	);
+
 	it('generates an executable Swagger UI script with weather examples', async () => {
 		const document = cleanupOpenApiDoc(
 			SwaggerModule.createDocument(app, new DocumentBuilder().build()),

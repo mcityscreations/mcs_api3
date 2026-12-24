@@ -26,6 +26,7 @@ import { ErrorResponseDto } from '../../../../system/http/dtos/error-response.dt
 import { MandatoryAuthGuard } from '../../../../modules/security/guards/mandatory-auth/mandatory-auth.guard.js';
 import { ThrottlerInterceptor } from '../../../../modules/security/interceptors/throttler/throttler.interceptor.js';
 import { GetUser } from '../../../../common/decorators/get-user.decorator.js';
+import { ApiGetErrorResponses } from '../../../../common/decorators/api-get-error-responses.decorator.js';
 import { ArtworksService } from '../services/artworks.service.js';
 // DTOs
 import { SearchParamsDto } from '../../../../common/dtos/search-params.dto.js';
@@ -34,6 +35,23 @@ import { FindOneArtworkResponseDto } from '../dtos/find-one-response.dto.js';
 import { CreateOneArtworkDto } from '../dtos/create-one.dto.js';
 import { LanguageQueryDto } from '../../../../common/dtos/language.dto.js';
 import { FindOneArtworkRequestDto } from '../dtos/find-one-request.dto.js';
+
+const artworkReadErrors = [
+	{
+		status: 400,
+		description: 'Bad request due to invalid query parameters',
+		code: 'BAD_REQUEST',
+		message: 'Validation failed',
+		correlationId: 'a1b2c3d4-e5f6-7g8h-9i0j-k1l2m3n4o5p6',
+	},
+	{
+		status: 404,
+		description: 'The requested resource was not found',
+		code: 'NOT_FOUND',
+		message: '[ Artwork Service ] No artworks found',
+		correlationId: '07086165-19bd-453c-8a45-286243741bbe',
+	},
+];
 
 @Controller('artworks')
 export class ArtworksController {
@@ -183,66 +201,7 @@ export class ArtworksController {
 			'Returns a list of all artworks filtered by the search parameters',
 		type: FindAllArtworksResponseDto.Output,
 	})
-	@ApiBadRequestResponse({
-		description: 'Bad request due to invalid query parameters',
-		type: ErrorResponseDto.Output,
-		example: {
-			success: false,
-			statusCode: 400,
-			code: 'BAD_REQUEST',
-			message: 'Validation failed',
-			correlationId: 'a1b2c3d4-e5f6-7g8h-9i0j-k1l2m3n4o5p6',
-			path: '/artworks?category=test',
-			method: 'GET',
-			timestamp: '2026-12-21T11:19:11.501Z',
-			version: 'v3',
-		},
-	})
-	@ApiNotFoundResponse({
-		description: 'The requested resource was not found',
-		type: ErrorResponseDto.Output,
-		example: {
-			success: false,
-			statusCode: 404,
-			code: 'NOT_FOUND',
-			message: '[ Artwork Service ] No artworks found',
-			correlationId: '07086165-19bd-453c-8a45-286243741bbe',
-			path: '/artworks?category=test',
-			method: 'GET',
-			timestamp: '2026-12-21T11:19:11.501Z',
-			version: 'v3',
-		},
-	})
-	@ApiTooManyRequestsResponse({
-		description: 'Too many requests',
-		type: ErrorResponseDto.Output,
-		example: {
-			success: false,
-			statusCode: 429,
-			code: 'TOO_MANY_REQUESTS',
-			message: 'Too many requests',
-			correlationId: 'a1b2c3d4-e5f6-7g8h-9i0j-k1l2m3n4o5p6',
-			path: '/artworks?category=test',
-			method: 'GET',
-			timestamp: '2026-12-21T11:19:11.501Z',
-			version: 'v3',
-		},
-	})
-	@ApiInternalServerErrorResponse({
-		description: 'An unexpected server error occurred',
-		type: ErrorResponseDto.Output,
-		example: {
-			success: false,
-			statusCode: 500,
-			code: 'INTERNAL_SERVER_ERROR',
-			message: 'An unexpected server error occurred',
-			correlationId: 'a1b2c3d4-e5f6-7g8h-9i0j-k1l2m3n4o5p6',
-			path: '/artworks?category=test',
-			method: 'GET',
-			timestamp: '2026-12-21T11:19:11.501Z',
-			version: 'v3',
-		},
-	})
+	@ApiGetErrorResponses('/artworks?category=test', artworkReadErrors)
 	@Get()
 	getAllArtworks(@Query() params: SearchParamsDto) {
 		return this.artworksService.findAll(params);
@@ -257,66 +216,10 @@ export class ArtworksController {
 			'Returns the complete artwork details for the specified artwork ID',
 		type: FindOneArtworkResponseDto.Output,
 	})
-	@ApiBadRequestResponse({
-		description: 'Bad request due to invalid query parameters',
-		type: ErrorResponseDto.Output,
-		example: {
-			success: false,
-			statusCode: 400,
-			code: 'BAD_REQUEST',
-			message: 'Validation failed',
-			correlationId: 'a1b2c3d4-e5f6-7g8h-9i0j-k1l2m3n4o5p6',
-			path: '/artworks/019b6bfc-b315-7537-8b9b-e558f3016f9e',
-			method: 'GET',
-			timestamp: '2026-12-21T11:19:11.501Z',
-			version: 'v3',
-		},
-	})
-	@ApiNotFoundResponse({
-		description: 'The requested resource was not found',
-		type: ErrorResponseDto.Output,
-		example: {
-			success: false,
-			statusCode: 404,
-			code: 'NOT_FOUND',
-			message: '[ Artwork Service ] No artworks found',
-			correlationId: '07086165-19bd-453c-8a45-286243741bbe',
-			path: '/artworks/019b6bfc-b315-7537-8b9b-e558f3016f9e',
-			method: 'GET',
-			timestamp: '2026-12-21T11:19:11.501Z',
-			version: 'v3',
-		},
-	})
-	@ApiTooManyRequestsResponse({
-		description: 'Too many requests',
-		type: ErrorResponseDto.Output,
-		example: {
-			success: false,
-			statusCode: 429,
-			code: 'TOO_MANY_REQUESTS',
-			message: 'Too many requests',
-			correlationId: 'a1b2c3d4-e5f6-7g8h-9i0j-k1l2m3n4o5p6',
-			path: '/artworks/019b6bfc-b315-7537-8b9b-e558f3016f9e',
-			method: 'GET',
-			timestamp: '2026-12-21T11:19:11.501Z',
-			version: 'v3',
-		},
-	})
-	@ApiInternalServerErrorResponse({
-		description: 'An unexpected server error occurred',
-		type: ErrorResponseDto.Output,
-		example: {
-			success: false,
-			statusCode: 500,
-			code: 'INTERNAL_SERVER_ERROR',
-			message: 'An unexpected server error occurred',
-			correlationId: 'a1b2c3d4-e5f6-7g8h-9i0j-k1l2m3n4o5p6',
-			path: '/artworks/019b6bfc-b315-7537-8b9b-e558f3016f9e',
-			method: 'GET',
-			timestamp: '2026-12-21T11:19:11.501Z',
-			version: 'v3',
-		},
-	})
+	@ApiGetErrorResponses(
+		'/artworks/019b6bfc-b315-7537-8b9b-e558f3016f9e',
+		artworkReadErrors,
+	)
 	@Get(':id')
 	getArtwork(
 		@Query() query: LanguageQueryDto,

@@ -3,8 +3,9 @@ import {
 	ExecutionContext,
 	INestApplication,
 } from '@nestjs/common';
+import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { Test } from '@nestjs/testing';
-import { ZodValidationPipe } from 'nestjs-zod';
+import { cleanupOpenApiDoc, ZodValidationPipe } from 'nestjs-zod';
 import { Server } from 'node:http';
 import request from 'supertest';
 import { ArtworksController } from './artworks.controller.js';
@@ -46,6 +47,67 @@ describe('ArtworksController', () => {
 		});
 
 		afterAll(async () => app.close());
+
+		it.each([
+			['/artworks', '/artworks?category=test'],
+			['/artworks/{id}', '/artworks/019b6bfc-b315-7537-8b9b-e558f3016f9e'],
+		])(
+			'documents GET %s errors with their original examples',
+			(route, path) => {
+				const document = cleanupOpenApiDoc(
+					SwaggerModule.createDocument(app, new DocumentBuilder().build()),
+				);
+				const responses = document.paths[route].get!.responses;
+				const sharedExample = {
+					success: false,
+					path,
+					method: 'GET',
+					timestamp: '2026-12-21T11:19:11.501Z',
+					version: 'v3',
+				};
+				const errors = [
+					[
+						400,
+						'Bad request due to invalid query parameters',
+						'BAD_REQUEST',
+						'Validation failed',
+					],
+					[
+						404,
+						'The requested resource was not found',
+						'NOT_FOUND',
+						'[ Artwork Service ] No artworks found',
+					],
+					[429, 'Too many requests', 'TOO_MANY_REQUESTS', 'Too many requests'],
+					[
+						500,
+						'An unexpected server error occurred',
+						'INTERNAL_SERVER_ERROR',
+						'An unexpected server error occurred',
+					],
+				] as const;
+
+				for (const [statusCode, description, code, message] of errors) {
+					expect(responses[statusCode]).toMatchObject({
+						description,
+						content: {
+							'application/json': {
+								example: {
+									...sharedExample,
+									statusCode,
+									code,
+									message,
+									correlationId:
+										statusCode === 404
+											? '07086165-19bd-453c-8a45-286243741bbe'
+											: 'a1b2c3d4-e5f6-7g8h-9i0j-k1l2m3n4o5p6',
+								},
+							},
+						},
+					});
+				}
+			},
+		);
 
 		it('accepts a UUIDv7 and forwards the requested language', async () => {
 			const id = '019b92c3-1fbd-7cf8-b071-0e585c9eb9c3';
