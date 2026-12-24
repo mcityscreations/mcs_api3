@@ -43,7 +43,16 @@ export class GlobalExceptionFilter implements ExceptionFilter {
 		// Handle NestJS HTTP exceptions
 		if (isNestHttpException(exception)) {
 			status = exception.getStatus();
-			message = getHttpExceptionMessage(exception.getResponse());
+			const httpResponse: unknown = exception.getResponse();
+			message = getHttpExceptionMessage(httpResponse);
+			errorCode =
+				typeof httpResponse === 'object' &&
+				httpResponse !== null &&
+				'code' in httpResponse &&
+				typeof httpResponse.code === 'string' &&
+				httpResponse.code.length > 0
+					? httpResponse.code
+					: (HttpStatus[status] ?? `HTTP_${status}`);
 			const logMessage = Array.isArray(message) ? message.join(', ') : message;
 			this.logger.error(
 				`HTTP Route Error: ${request.method} ${request.url} - Status: ${status} - Error: ${logMessage}`,
