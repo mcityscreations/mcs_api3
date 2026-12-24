@@ -33,7 +33,7 @@ import { FindAllArtworksResponseDto } from '../dtos/find-all-response.dto.js';
 import { FindOneArtworkResponseDto } from '../dtos/find-one-response.dto.js';
 import { CreateOneArtworkDto } from '../dtos/create-one.dto.js';
 import { LanguageQueryDto } from '../../../../common/dtos/language.dto.js';
-import { UuidDto } from '../../../../common/dtos/uuid.dto.js';
+import { FindOneArtworkRequestDto } from '../dtos/find-one-request.dto.js';
 
 @Controller('artworks')
 export class ArtworksController {
@@ -266,7 +266,7 @@ export class ArtworksController {
 			code: 'BAD_REQUEST',
 			message: 'Validation failed',
 			correlationId: 'a1b2c3d4-e5f6-7g8h-9i0j-k1l2m3n4o5p6',
-			path: '/artworks?category=test',
+			path: '/artworks/019b6bfc-b315-7537-8b9b-e558f3016f9e',
 			method: 'GET',
 			timestamp: '2026-12-21T11:19:11.501Z',
 			version: 'v3',
@@ -281,7 +281,7 @@ export class ArtworksController {
 			code: 'NOT_FOUND',
 			message: '[ Artwork Service ] No artworks found',
 			correlationId: '07086165-19bd-453c-8a45-286243741bbe',
-			path: '/artworks?category=test',
+			path: '/artworks/019b6bfc-b315-7537-8b9b-e558f3016f9e',
 			method: 'GET',
 			timestamp: '2026-12-21T11:19:11.501Z',
 			version: 'v3',
@@ -296,7 +296,7 @@ export class ArtworksController {
 			code: 'TOO_MANY_REQUESTS',
 			message: 'Too many requests',
 			correlationId: 'a1b2c3d4-e5f6-7g8h-9i0j-k1l2m3n4o5p6',
-			path: '/artworks?category=test',
+			path: '/artworks/019b6bfc-b315-7537-8b9b-e558f3016f9e',
 			method: 'GET',
 			timestamp: '2026-12-21T11:19:11.501Z',
 			version: 'v3',
@@ -311,17 +311,17 @@ export class ArtworksController {
 			code: 'INTERNAL_SERVER_ERROR',
 			message: 'An unexpected server error occurred',
 			correlationId: 'a1b2c3d4-e5f6-7g8h-9i0j-k1l2m3n4o5p6',
-			path: '/artworks?category=test',
+			path: '/artworks/019b6bfc-b315-7537-8b9b-e558f3016f9e',
 			method: 'GET',
 			timestamp: '2026-12-21T11:19:11.501Z',
 			version: 'v3',
 		},
 	})
-	@Get(':artworkId')
+	@Get(':id')
 	getArtwork(
 		@Query() query: LanguageQueryDto,
-		@Param('artworkId') artworkId: UuidDto,
+		@Param() params: FindOneArtworkRequestDto,
 	) {
-		return this.artworksService.findOne(artworkId.id, query.lang);
+		return this.artworksService.findOne(params.id, query.lang);
 	}
 }

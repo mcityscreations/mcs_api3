@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { decodeHTML } from 'entities';
 import { SeoService } from '../../seo/services/seo.service.js';
 import type { ICreateArtworkI18n } from '../schemas/create-i18n.schema.js';
 import { slugGenerator } from '../../seo/utils/slug-generator.util.js';
@@ -172,6 +173,10 @@ export class ArtworksService {
 				);
 		if (!result)
 			throw new NotFoundError('[ Artwork Service ] Artwork not found');
+		result.title = decodeHTML(result.title);
+		result.description = result.description
+			? decodeHTML(result.description)
+			: 'N/A';
 		return result;
 	}
 

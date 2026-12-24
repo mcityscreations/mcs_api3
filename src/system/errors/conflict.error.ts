@@ -1,7 +1,7 @@
 import { DomainError } from './domain.error.js';
 
 export class ConflictError extends DomainError {
-	readonly code = 'BAD_REQUEST';
+	readonly code = 'CONFLICT';
 	constructor(message: string) {
 		super(message);
 	}
