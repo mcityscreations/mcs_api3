@@ -33,7 +33,7 @@ import { FindAllArtworksResponseDto } from '../dtos/find-all-response.dto.js';
 import { FindOneArtworkResponseDto } from '../dtos/find-one-response.dto.js';
 import { CreateOneArtworkDto } from '../dtos/create-one.dto.js';
 import { LanguageQueryDto } from '../../../../common/dtos/language.dto.js';
-import { UuidDto } from '../../../../common/dtos/uuid.dto.js';
+import { FindOneArtworkRequestDto } from '../dtos/find-one-request.dto.js';
 
 @Controller('artworks')
 export class ArtworksController {
@@ -317,11 +317,11 @@ export class ArtworksController {
 			version: 'v3',
 		},
 	})
-	@Get(':artworkId')
+	@Get(':id')
 	getArtwork(
 		@Query() query: LanguageQueryDto,
-		@Param('artworkId') artworkId: UuidDto,
+		@Param() params: FindOneArtworkRequestDto,
 	) {
-		return this.artworksService.findOne(artworkId.id, query.lang);
+		return this.artworksService.findOne(params.id, query.lang);
 	}
 }

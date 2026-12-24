@@ -38,6 +38,41 @@ describe('ArtworksRepository', () => {
 		expect(dbService).toBeDefined();
 	});
 
+	describe('findOne', () => {
+		it.each([
+			[
+				'UUID',
+				'019b92c3-1fbd-7cf8-b071-0e585c9eb9c3',
+				true,
+				'en.id_artwork = $1::uuid',
+			],
+			['reference', 'ART-123', false, 'en.reference = $1::text'],
+		])(
+			'uses the correct PostgreSQL parameter type for a %s',
+			async (_label, id, isUuid, predicate) => {
+				const artwork = { id: '019b92c3-1fbd-7cf8-b071-0e585c9eb9c3' };
+				mockDbService.execute.mockResolvedValueOnce([artwork]);
+
+				await expect(service.findOne(id, 'fr', isUuid)).resolves.toEqual(
+					artwork,
+				);
+				expect(mockDbService.execute).toHaveBeenCalledWith(
+					expect.stringContaining(predicate),
+					[id, 'fr', 'en'],
+					'standard',
+				);
+			},
+		);
+
+		it('returns null when no artwork is found', async () => {
+			mockDbService.execute.mockResolvedValueOnce([]);
+
+			await expect(
+				service.findOne('019b92c3-1fbd-7cf8-b071-0e585c9eb9c3', 'en', true),
+			).resolves.toBeNull();
+		});
+	});
+
 	describe('findAll', () => {
 		it('executes the built query with its parameters and returns the rows', async () => {
 			const rows = [{ id: 'artwork-id', title: 'Artwork' }];

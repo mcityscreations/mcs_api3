@@ -105,14 +105,16 @@ export class ArtworksRepository {
 		idLanguage: string | null,
 		isUuid: boolean,
 	): Promise<IArtwork | null> {
-		const columnName = isUuid ? 'id_public' : 'reference';
+		const predicate = isUuid
+			? 'en.id_artwork = $1::uuid'
+			: 'en.reference = $1::text';
 		const sqlRequest = `
 		SELECT
 			COALESCE(lang.id_artwork, en.id_artwork) AS id,
 			COALESCE(lang.reference, en.reference) AS reference,
 			COALESCE(lang.artist, en.artist) AS artist,
 			COALESCE(lang.category, en.category) AS category,
-			COALESCE(lang.technique, en.technique) AS techniques,
+			COALESCE(lang.techniques, en.techniques) AS techniques,
 			COALESCE(lang.subject, en.subject) AS subject,
 			COALESCE(lang.title, en.title) AS title,
 			COALESCE(lang.description, en.description) AS description,
@@ -120,12 +122,12 @@ export class ArtworksRepository {
 			COALESCE(lang.dimensions, en.dimensions) AS dimensions,
 			COALESCE(lang.keywords, en.keywords) AS keywords,
 			COALESCE(lang.colors, en.colors) AS colors,
-			COALESCE(lang.isForSale, en.isForSale) AS "isForSale",
+			COALESCE(lang."isForSale", en."isForSale") AS "isForSale"
 		FROM search.v_artwork_full_detail en
 		LEFT JOIN search.v_artwork_full_detail lang
 			ON lang.reference = en.reference
 			AND lang.id_language = $2
-		WHERE en.${columnName} = $1::text
+		WHERE ${predicate}
 			AND en.id_language = $3;
 		`;
 
