@@ -34,4 +34,9 @@ async function bootstrap() {
 	}
 }
 
-bootstrap();
+try {
+	await bootstrap();
+} catch (error) {
+	console.error('Échec de la migration de données :', error);
+	process.exit(1);
+}
