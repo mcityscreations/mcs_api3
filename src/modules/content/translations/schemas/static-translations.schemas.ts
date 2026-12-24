@@ -49,11 +49,11 @@ import z from 'zod';
 
 */
 
-export const TranslationEntrySchema = z.object({
+export const TranslationEntrySchema = z.looseObject({
 	value: z.string(), // The translation (ex: "Accueil")
 	seo: z
 		.array(
-			z.object({
+			z.looseObject({
 				slug: z.string().optional(),
 				relativePath: z.string().nullable().optional(),
 				isCanonical: z.boolean().nullable().optional(),
@@ -64,7 +64,7 @@ export const TranslationEntrySchema = z.object({
 		)
 		.optional(),
 	metadata: z
-		.object({
+		.looseObject({
 			createdAt: z.string(),
 			updatedAt: z.string(),
 		})
@@ -77,7 +77,7 @@ export const TranslationDescriptionSchema = z.object({
 	uiDescription: z.string(),
 	moduleName: z.string(),
 	moduleDescription: z.string(),
-	translations: z.record(z.string(), z.array(TranslationEntrySchema)),
+	translations: z.record(z.string(), TranslationEntrySchema),
 });
 export type ITranslationDescription = z.infer<
 	typeof TranslationDescriptionSchema
@@ -97,9 +97,33 @@ export const NavTranslationSchema = z.object({
 });
 export type INavTranslations = z.infer<typeof NavTranslationSchema>;
 
+export const PublicNavTranslationSchema = z.record(
+	z.string(),
+	z.record(z.string(), TranslationEntrySchema),
+);
+export type IPublicNavTranslations = z.infer<typeof PublicNavTranslationSchema>;
+
 export const StaticTranslationsSchema = z.object({
 	nav: NavTranslationSchema,
 	button: z.record(z.string(), z.array(TranslationEntrySchema)), // Boutons dynamiques (ex: "submit", "cancel")
 	label: z.record(z.string(), z.array(TranslationEntrySchema)), // Labels dynamiques
 });
 export type IStaticTranslations = z.infer<typeof StaticTranslationsSchema>;
+
+export const PublicStaticTranslationsSchema = z.object({
+	nav: PublicNavTranslationSchema,
+	button: z.record(z.string(), z.record(z.string(), TranslationEntrySchema)),
+	label: z.record(z.string(), z.record(z.string(), TranslationEntrySchema)),
+});
+export type IPublicStaticTranslations = z.infer<
+	typeof PublicStaticTranslationsSchema
+>;
+
+export const LocalizedStaticTranslationsSchema = z.object({
+	nav: z.record(z.string(), TranslationEntrySchema),
+	button: z.record(z.string(), TranslationEntrySchema),
+	label: z.record(z.string(), TranslationEntrySchema),
+});
+export type ILocalizedStaticTranslations = z.infer<
+	typeof LocalizedStaticTranslationsSchema
+>;

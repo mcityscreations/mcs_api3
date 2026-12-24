@@ -1,10 +1,10 @@
 CREATE VIEW taxonomy.static_translations AS
 SELECT
-    tuk.key_code AS uiKey,
-    tuk.description AS uiDescription,
-    tum.name AS moduleName,
-    tum.description AS moduleDescription,
-    trans_data.content AS translations
+    tuk.key_code AS "uiKey",
+    tuk.description AS "uiDescription",
+    tum.name AS "moduleName",
+    tum.description AS "moduleDescription",
+    trans_data.content AS "translations"
 FROM taxonomy.ui_key tuk
 INNER JOIN taxonomy.ui_module tum ON tuk.id_ui_module = tum.id_ui_module
 LEFT JOIN LATERAL (
