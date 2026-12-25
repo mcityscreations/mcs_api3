@@ -8,69 +8,30 @@ export class PostgresqlConfigService {
 	constructor(private readonly configService: ConfigService) {}
 
 	public getStandardConfig(): ISQLDatabaseConfig {
-		// Retrieving config data stored in .env file
-		const host = this.configService.get<string>('POSTGRES_STANDARD_HOST');
-		const rawPort = this.configService.get<string>(
-			'POSTGRES_STANDARD_PORT',
-			'5432',
-		);
-
-		const user = this.configService.get<string>('POSTGRES_STANDARD_USER');
-		const password = this.configService.get<string>(
-			'POSTGRES_STANDARD_PASSWORD',
-		);
-		const database = this.configService.get<string>(
-			'POSTGRES_STANDARD_DATABASE',
-		);
-
-		const port = Number.parseInt(rawPort, 10);
-
-		// Checking loaded data
-		if (!host || !user || !password || !database || Number.isNaN(port)) {
-			throw new InternalServerErrorException(
-				`Configuration Error: Missing critical Postgresql credentials. Check your .env file.`,
-			);
-		}
-
-		return {
-			host: host,
-			port: port,
-			user: user,
-			password: password,
-			database: database,
-		};
+		return this.getConfig('POSTGRES_STANDARD');
 	}
-	public getSecurityConfig(): ISQLDatabaseConfig {
-		// Retrieving config data stored in .env file
-		const host = this.configService.get<string>('POSTGRES_SECURITY_HOST');
-		const rawPort = this.configService.get<string>(
-			'POSTGRES_SECURITY_PORT',
-			'5432',
-		);
 
-		const user = this.configService.get<string>('POSTGRES_SECURITY_USER');
-		const password = this.configService.get<string>(
-			'POSTGRES_SECURITY_PASSWORD',
-		);
-		const database = this.configService.get<string>(
-			'POSTGRES_SECURITY_DATABASE',
-		);
+	public getSecurityConfig(): ISQLDatabaseConfig {
+		return this.getConfig('POSTGRES_SECURITY');
+	}
+
+	private getConfig(
+		prefix: 'POSTGRES_STANDARD' | 'POSTGRES_SECURITY',
+	): ISQLDatabaseConfig {
+		const host = this.configService.get<string>(`${prefix}_HOST`);
+		const rawPort = this.configService.get<string>(`${prefix}_PORT`, '5432');
+		const user = this.configService.get<string>(`${prefix}_USER`);
+		const password = this.configService.get<string>(`${prefix}_PASSWORD`);
+		const database = this.configService.get<string>(`${prefix}_DATABASE`);
 
 		const port = Number.parseInt(rawPort, 10);
 
-		// Checking loaded data
 		if (!host || !user || !password || !database || Number.isNaN(port)) {
 			throw new InternalServerErrorException(
 				`Configuration Error: Missing critical Postgresql credentials. Check your .env file.`,
 			);
 		}
 
-		return {
-			host: host,
-			port: port,
-			user: user,
-			password: password,
-			database: database,
-		};
+		return { host, port, user, password, database };
 	}
 }

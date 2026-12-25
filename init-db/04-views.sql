@@ -38,6 +38,10 @@ LEFT JOIN content.country country ON country.id_country = po.registration_countr
 --
 
 CREATE MATERIALIZED VIEW search.v_artwork_full_detail AS
+    WITH json_keys AS (
+        SELECT 'title'::text AS title_key,
+               'relative_path'::text AS relative_path_key
+    )
     SELECT
         a.id_public AS id_artwork,
         a.reference,
@@ -50,18 +54,18 @@ CREATE MATERIALIZED VIEW search.v_artwork_full_detail AS
         a.release_date,
         jsonb_build_object(
             'id', c.id_public,
-            'title', COALESCE(ct.title, ct_en.title),
+            json_keys.title_key, COALESCE(ct.title, ct_en.title),
             'slug', COALESCE(scm.slug, scm_en.slug),
-            'relative_path', COALESCE(scm.relative_path, scm_en.relative_path)
+            json_keys.relative_path_key, COALESCE(scm.relative_path, scm_en.relative_path)
         ) AS category,
         (
             SELECT COALESCE(
                 jsonb_agg(
                     jsonb_build_object(
                         'id', t.id_public,
-                        'title', COALESCE(tt.title, tt_en.title),
+                        json_keys.title_key, COALESCE(tt.title, tt_en.title),
                         'slug', COALESCE(stm.slug, stm_en.slug),
-                        'relative_path', COALESCE(stm.relative_path, stm_en.relative_path)
+                        json_keys.relative_path_key, COALESCE(stm.relative_path, stm_en.relative_path)
                     )
                     ORDER BY atc.id_technique
                 ),
@@ -86,9 +90,9 @@ CREATE MATERIALIZED VIEW search.v_artwork_full_detail AS
         ) AS techniques,
         jsonb_build_object(
             'id', s.id_public,
-            'title', COALESCE(st.title, st_en.title),
+            json_keys.title_key, COALESCE(st.title, st_en.title),
             'slug', COALESCE(ssm.slug, ssm_en.slug),
-            'relative_path', COALESCE(ssm.relative_path, ssm_en.relative_path)
+            json_keys.relative_path_key, COALESCE(ssm.relative_path, ssm_en.relative_path)
         ) AS subject,
         (
             SELECT jsonb_build_object(
@@ -135,7 +139,7 @@ CREATE MATERIALIZED VIEW search.v_artwork_full_detail AS
                 jsonb_agg(
                     jsonb_build_object(
                         'id', k.id_public,
-                        'title', COALESCE(kt.title, kt_en.title),
+                        json_keys.title_key, COALESCE(kt.title, kt_en.title),
                         'slug', COALESCE(kt.slug, kt_en.slug)
                     )
                     ORDER BY k.id_keyword
@@ -154,6 +158,7 @@ CREATE MATERIALIZED VIEW search.v_artwork_full_detail AS
             WHERE akp.id_artwork = a.id_artwork
         ) AS keywords
     FROM content.artwork a
+    CROSS JOIN json_keys
     JOIN content.artwork_i18n at
         ON a.id_artwork = at.id_artwork
     JOIN content.artist art
