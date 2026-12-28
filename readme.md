@@ -2,7 +2,7 @@
 ![Nest.js](https://img.shields.io/badge/-NestJs-ea2845?style=flat-square&logo=nestjs&logoColor=white)
 ![Typescript](https://img.shields.io/badge/TypeScript-007ACC?logo=typescript&logoColor=white)
 ![MongoDB](https://img.shields.io/badge/-MongoDB-4DB33D?style=flat&logo=mongodb&logoColor=FFFFFF)
-![MariaDB](https://img.shields.io/badge/MariaDB-003545?style=plastic&logo=mariadb&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-316192?logo=postgresql&logoColor=white)
 
 # 🚀 Mcitys API 3.0 | A scalable and modular REST API built with modern technologies
 Now available at [api3.mcitys.com](https://api3.mcitys.com) !
@@ -21,6 +21,7 @@ The back-end was first created with Express. It was a monolith.I'm actually migr
 - Dynamic certificates of authenticity
 - Exhibition labels with all the details associated to each artwork
 - Contact form
+- E-invoicing
 
 **Infrastructure**
 - DNS routing Planethoster -> OVH
@@ -184,3 +185,20 @@ To ensure high availability and maintainability, the API implements a multi-laye
 
 ## Database architecture
 [Learn more](https://github.com/mcityscreations/mcs_api3/blob/main/src/database/postgresql/readme.md)
+
+## Media uploads
+
+The authenticated `POST /media/uploads` endpoint is restricted to `ADMIN` and
+`ARTIST` roles. Configure `MEDIA_S3_ENDPOINT`, `MEDIA_S3_REGION`,
+`MEDIA_S3_BUCKET`, `MEDIA_S3_ACCESS_KEY_ID` and `MEDIA_S3_SECRET_ACCESS_KEY`
+for the OVH S3-compatible bucket. Use a private bucket, restrict the storage
+credentials to the required upload prefix, and configure bucket CORS to allow
+`PUT` and `Content-Type` from the web application's origin.
+
+The response contains a five-minute presigned PUT URL for
+`uploads/<uploadId>` and the required `Content-Type` header. The URL can be
+reused until it expires. This endpoint only signs uploads: upload records,
+ownership checks, file-size enforcement, content validation, completion,
+processing and cleanup are not yet implemented. Do not publish uploaded
+objects or use this as a complete media upload workflow until those safeguards
+are in place.

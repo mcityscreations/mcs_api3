@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { MediaSchema } from '../../../../common/schemas/media.schema.js';
+import { MediaSchema } from '../../../media/schemas/media.schema.js';
 
 const ItemDetailsSchema = z.object({
 	id: z.uuidv7(),
