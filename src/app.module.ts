@@ -23,6 +23,7 @@ import { CommonModule } from './common/common.module.js';
 import { ContentModule } from './modules/content/content.module.js';
 import { StoresModule } from './modules/stores/stores.module.js';
 import { AccountingModule } from './modules/accounting/accounting.module.js';
+import { MediaModule } from './modules/media/media.module.js';
 
 const envFile = process.env.NODE_ENV === 'production' ? '.env.prod' : '.env';
 
@@ -62,6 +63,7 @@ export function bullBoardOptions(configService: ConfigService) {
 			inject: [ConfigService],
 			useFactory: bullBoardOptions,
 		}),
+		MediaModule,
 	],
 	controllers: [AppController],
 	providers: [
