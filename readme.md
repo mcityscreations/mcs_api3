@@ -192,8 +192,8 @@ The authenticated `POST /media/uploads` endpoint is restricted to `ADMIN` and
 `ARTIST` roles. Configure `MEDIA_S3_ENDPOINT`, `MEDIA_S3_REGION`,
 `MEDIA_S3_BUCKET`, `MEDIA_S3_ACCESS_KEY_ID` and `MEDIA_S3_SECRET_ACCESS_KEY`
 for the OVH S3-compatible bucket. Use a private bucket, restrict the storage
-credentials to the required upload prefix, and configure bucket CORS to allow
-`PUT` and `Content-Type` from the web application's origin.
+credentials to the required upload and snapshot prefixes, and configure bucket
+CORS to allow `PUT` and `Content-Type` from the web application's origin.
 
 Nest providers can inject `S3_CLIENT` from `MediaModule` as `S3Client` and
 call `initialize()` to obtain the shared AWS client and bucket. Configuration
@@ -201,8 +201,35 @@ is validated when the client is first used.
 
 The response contains a five-minute presigned PUT URL for
 `uploads/<uploadId>` and the required `Content-Type` header. The URL can be
-reused until it expires. This endpoint only signs uploads: upload records,
-ownership checks, file-size enforcement, content validation, completion,
-processing and cleanup are not yet implemented. Do not publish uploaded
-objects or use this as a complete media upload workflow until those safeguards
-are in place.
+reused until it expires. After uploading, call
+`POST /media/uploads/<uploadId>/complete` with the same authenticated user.
+JPEG, PNG and MP4 files are accepted. Completion checks the stored upload
+record, size and file signature, copies the object to a server-controlled
+snapshot and returns `202` with status `queued`.
+
+Uploads are limited to 1.5 MB (1,500,000 bytes), including MP4 files. The
+presigned PUT binds the declared `Content-Length`; HTTP clients must send that
+length (browsers set it automatically for a file or Blob). Completion checks
+the actual object size again, including after copying it to a snapshot.
+
+Apply `init-db/05-media-upload.sql` to existing databases and grant the
+standard database user usage on the `media` schema and select, insert and
+update access to `media.upload`. New installations receive these permissions
+through `init-db/01-init.sh`. Storage credentials need read and copy/write
+access to the upload and snapshot prefixes; clients must not be able to write
+to the snapshot prefix.
+
+The image and video workers are not implemented yet: queued jobs will not
+process files. Clients should retry completion after a failure; the same job ID
+is used for retries. Completed and failed queue jobs are retained for
+deduplication; configure an operational retention strategy together with
+idempotent workers. Set a bucket lifecycle policy for abandoned temporary
+objects and unused snapshots, without deleting snapshots still needed by jobs.
+File-signature checks are not a substitute for validating decoded content.
+The `validateImageDimensions` helper checks JPEG and PNG dimensions and decodes
+the image; it returns stored dimensions or throws on invalid input. It is not
+wired into the unfinished worker yet.
+The `createImageXmp` helper builds metadata for title, creator and copyright;
+resizing and embedding that XMP are not implemented yet.
+Do not publish uploaded objects until processing and the remaining safeguards
+are implemented.

@@ -19,11 +19,13 @@ const upload: CreateUploadDto = {
 describe('MediaController', () => {
 	const service = {
 		createUpload: jest.fn(),
+		completeUpload: jest.fn(),
 	};
 	let controller: MediaController;
 
 	beforeEach(async () => {
 		service.createUpload.mockReset();
+		service.completeUpload.mockReset();
 		const module = await Test.createTestingModule({
 			controllers: [MediaController],
 			providers: [{ provide: MediaService, useValue: service }],
@@ -51,4 +53,16 @@ describe('MediaController', () => {
 			expect(service.createUpload).not.toHaveBeenCalled();
 		},
 	);
+
+	it('passes the upload and authenticated user to completion', async () => {
+		await controller.completeUpload('upload-id', 'user', 'ARTIST');
+		expect(service.completeUpload).toHaveBeenCalledWith('upload-id', 'user');
+	});
+
+	it('denies completion for unauthorized roles', () => {
+		expect(() =>
+			controller.completeUpload('upload-id', 'user', 'VISITOR'),
+		).toThrow(ForbiddenException);
+		expect(service.completeUpload).not.toHaveBeenCalled();
+	});
 });

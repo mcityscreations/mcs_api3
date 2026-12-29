@@ -8,6 +8,8 @@ import { MediaService } from './services/media.service.js';
 import { SecurityModule } from '../security/security.module.js';
 import { S3_CLIENT, s3ClientProvider } from './s3-client/s3-client.service.js';
 import { S3ConfigService } from './s3-client/s3-config.service.js';
+import { MediaRepository } from './repository/media.repository.js';
+import { ArtworksModule } from '../content/artworks/artworks.module.js';
 
 @Module({
 	imports: [
@@ -15,8 +17,8 @@ import { S3ConfigService } from './s3-client/s3-config.service.js';
 		BullModule.registerQueue({
 			name: 'media.upload-image',
 			defaultJobOptions: {
-				removeOnComplete: 100, // Keep only the last 100 successful jobs in Redis
-				removeOnFail: 500, // Keep the last 500 failed jobs for debugging
+				removeOnComplete: false,
+				removeOnFail: false,
 			},
 		}),
 		BullBoardModule.forFeature({
@@ -26,16 +28,23 @@ import { S3ConfigService } from './s3-client/s3-config.service.js';
 		BullModule.registerQueue({
 			name: 'media.upload-video',
 			defaultJobOptions: {
-				removeOnComplete: 100, // Keep only the last 100 successful jobs in Redis
-				removeOnFail: 500, // Keep the last 500 failed jobs for debugging
+				removeOnComplete: false,
+				removeOnFail: false,
 			},
 		}),
 		BullBoardModule.forFeature({
 			name: 'media.upload-video',
 			adapter: BullMQAdapter,
 		}),
+		ArtworksModule,
 	],
-	providers: [ImagesService, MediaService, S3ConfigService, s3ClientProvider],
+	providers: [
+		ImagesService,
+		MediaService,
+		MediaRepository,
+		S3ConfigService,
+		s3ClientProvider,
+	],
 	controllers: [MediaController],
 	exports: [S3_CLIENT],
 })

@@ -1,23 +1,43 @@
+import { Inject } from '@nestjs/common';
+// Worker and Queues
 import { Processor, WorkerHost } from '@nestjs/bullmq';
 import { Job, UnrecoverableError } from 'bullmq';
-import { MediaRepository } from '../../repository/media.repository.js';
-import { InternalError } from '../../../../system/errors/internal.error.js';
-import { WinstonLoggerService } from '../../../../system/logger/logger-service/winston-logger.service.js';
 import {
 	createJobDescriptorSchema,
 	type IJobDescriptor,
 } from '../../../../system/jobdispatcher/schemas/job.schema.js';
+import {
+	type ICompleteUploadJob,
+	CompleteUploadJobSchema,
+} from '../../schemas/complete-upload-job.schema.js';
+
+// System
+import {
+	BadRequestError,
+	InternalError,
+} from '../../../../system/errors/index.js';
+import { WinstonLoggerService } from '../../../../system/logger/logger-service/winston-logger.service.js';
+import { MediaRepository } from '../../repository/media.repository.js';
+// Content services
+import { ArtworksService } from '../../../content/artworks/services/artworks.service.js';
+import { ImagesService } from '../services/images.service.js';
+
+// Validators
+import { validateImageDimensions } from '../../validators/image-dimensions.validator.js';
+
 @Processor('media.upload-image', {})
 export class ProcessImageUploadProcessor extends WorkerHost {
 	constructor(
 		private readonly mediaRepository: MediaRepository,
 		private readonly logger: WinstonLoggerService,
+		private readonly artworksService: ArtworksService,
+		private readonly imagesService: ImagesService,
 	) {
 		super();
 	}
-	async process(job: Job<IJobDescriptor<IUploadImage>>): Promise<void> {
+	async process(job: Job<IJobDescriptor<ICompleteUploadJob>>): Promise<void> {
 		// 1. Validating job structure
-		const zodSchema = createJobDescriptorSchema(UploadImageSchema);
+		const zodSchema = createJobDescriptorSchema(CompleteUploadJobSchema);
 		const parsedImage = zodSchema.safeParse(job);
 
 		if (!parsedImage.success) {
@@ -31,41 +51,46 @@ export class ProcessImageUploadProcessor extends WorkerHost {
 		}
 
 		const image = parsedImage.data.data.data;
-		const imageItems = JSON.stringify(image.order_details);
 
 		try {
-			// 2. Atomic insertion (Duplicate handling managed directly in the DB via SQL)
-			const invoiceID = await this.mediaRepository.saveInvoice(
-				invoice,
-				invoiceItems,
+			// Retrieve the parent entity data associated with this image
+			const entityOwnerData = await this.imagesService.getImageMetadata(
+				image.uploadId,
+				image.username,
 			);
-
-			// If the DB query uses ON CONFLICT DO NOTHING and returns no ID
-			if (!invoiceID) {
-				this.logger.warn(
-					`[Accounting Invoice Processor] Invoice reference ${invoice.reference} from ${invoice.source_system} already exists. Job skipped.`,
-				);
-				return; // Do not throw an error otherwise BullMQ will retry this task (idempotence)
-			}
-
+			// Load buffer
+			const buffer = await this.imagesService.getImageBuffer(
+				image.uploadId,
+				image.objectKey,
+			);
+			// Validate image dimensions
+			const { width, height } = await validateImageDimensions(buffer);
+			// Generate three image variants from the original buffer (small, medium, large)
 			this.logger.log(
-				`[Accounting Invoice Processor] Invoice ${invoice.reference} (${invoice.source_system}) saved successfully with ID: ${invoiceID}`,
+				`[Worker media.upload-image] Image saved successfully with ID: ${image.uploadId}`,
 			);
 		} catch (error: unknown) {
 			// If the DB raises a unique constraint error (e.g., Postgres code 23505)
 			if ((error as { code?: string }).code === '23505') {
 				this.logger.warn(
-					`[Accounting Invoice Processor] Duplicate entry detected for invoice ${invoice.reference}. Job completed as duplicate.`,
+					`[Worker media.upload-image] Duplicate entry detected for image ${image.uploadId}. Job completed as duplicate.`,
 				);
 				throw new UnrecoverableError(
-					`Duplicate entry detected for invoice ${invoice.reference}. Job completed as duplicate.`,
-				);
-			} else {
-				// For all other real errors (network, DB inaccessible), rethrow to trigger BullMQ retry
-				throw new InternalError(
-					`Unable to save invoice n° ${invoice.id_technical} from ${invoice.source_system}: ${(error as { message: string }).message}`,
+					`Duplicate entry detected for image ${image.uploadId}. Job completed as duplicate.`,
 				);
 			}
+			if (error instanceof BadRequestError) {
+				this.logger.warn(
+					`[Worker media.upload-image] Bad request for image ${image.uploadId}: ${(error as { message: string }).message}`,
+				);
+				throw new UnrecoverableError(
+					`Bad request for image ${image.uploadId}: ${(error as { message: string }).message}`,
+				);
+			}
+			// For all other real errors (network, DB inaccessible), rethrow to trigger BullMQ retry
+			throw new InternalError(
+				`Unable to save image n° ${image.uploadId}: ${(error as { message: string }).message}`,
+			);
 		}
 	}
 }

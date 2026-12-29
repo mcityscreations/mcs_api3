@@ -3,6 +3,9 @@ import {
 	Controller,
 	ForbiddenException,
 	Header,
+	HttpCode,
+	Param,
+	ParseUUIDPipe,
 	Post,
 	UseGuards,
 } from '@nestjs/common';
@@ -54,7 +57,15 @@ export class MediaController {
 	})
 	@Post('uploads/:uploadId/complete')
 	@UseGuards(MandatoryAuthGuard)
-	completeUpload() {
-		return this.mediaService.completeUpload();
+	@HttpCode(202)
+	completeUpload(
+		@Param('uploadId', ParseUUIDPipe) uploadId: string,
+		@GetUser('username') username: string,
+		@GetUser('role') role: UserRole,
+	) {
+		if (role !== 'ADMIN' && role !== 'ARTIST') {
+			throw new ForbiddenException('You are not allowed to upload media.');
+		}
+		return this.mediaService.completeUpload(uploadId, username);
 	}
 }

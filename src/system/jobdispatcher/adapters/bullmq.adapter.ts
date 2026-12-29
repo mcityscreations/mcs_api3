@@ -52,6 +52,7 @@ export class BullMqAdapter extends JobDispatcher {
 		const queue = this.resolveQueue(queueName);
 
 		await queue.add(jobName, payload, {
+			jobId: options?.jobId,
 			attempts: options?.attempts || 3,
 			backoff: options?.backoff || { type: 'exponential', delay: 5000 },
 		});

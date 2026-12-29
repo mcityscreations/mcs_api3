@@ -83,6 +83,12 @@ ALTER DEFAULT PRIVILEGES IN SCHEMA content
   GRANT SELECT, INSERT, UPDATE, DELETE
   ON TABLES TO :"standard_user";
 
+GRANT USAGE ON SCHEMA media TO :"standard_user";
+GRANT SELECT, INSERT, UPDATE, DELETE
+  ON ALL TABLES IN SCHEMA media TO :"standard_user";
+ALTER DEFAULT PRIVILEGES IN SCHEMA media
+  GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO :"standard_user";
+
 -- =========================
 -- 4. Permissions - Security
 -- =========================
