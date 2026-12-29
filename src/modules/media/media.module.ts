@@ -6,6 +6,8 @@ import { ImagesService } from './images/services/images.service.js';
 import { MediaController } from './media.controller.js';
 import { MediaService } from './services/media.service.js';
 import { SecurityModule } from '../security/security.module.js';
+import { S3_CLIENT, s3ClientProvider } from './s3-client/s3-client.service.js';
+import { S3ConfigService } from './s3-client/s3-config.service.js';
 
 @Module({
 	imports: [
@@ -33,7 +35,8 @@ import { SecurityModule } from '../security/security.module.js';
 			adapter: BullMQAdapter,
 		}),
 	],
-	providers: [ImagesService, MediaService],
+	providers: [ImagesService, MediaService, S3ConfigService, s3ClientProvider],
 	controllers: [MediaController],
+	exports: [S3_CLIENT],
 })
 export class MediaModule {}

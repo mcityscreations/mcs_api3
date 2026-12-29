@@ -195,6 +195,10 @@ for the OVH S3-compatible bucket. Use a private bucket, restrict the storage
 credentials to the required upload prefix, and configure bucket CORS to allow
 `PUT` and `Content-Type` from the web application's origin.
 
+Nest providers can inject `S3_CLIENT` from `MediaModule` as `S3Client` and
+call `initialize()` to obtain the shared AWS client and bucket. Configuration
+is validated when the client is first used.
+
 The response contains a five-minute presigned PUT URL for
 `uploads/<uploadId>` and the required `Content-Type` header. The URL can be
 reused until it expires. This endpoint only signs uploads: upload records,
