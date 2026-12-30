@@ -1,14 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { PostgreSQLService } from '../../../system/database/postgresql/postgresql.service.js';
 import type { ICreateUpload } from '../schemas/create-upload.schema.js';
-
-export interface UploadRecord {
-	uploadId: string;
-	username: string;
-	request: ICreateUpload;
-	snapshotKey: string | null;
-	status: 'pending' | 'queued';
-}
+import type { IUploadRecord } from '../schemas/upload-record.schema.js';
 
 @Injectable()
 export class MediaRepository {
@@ -29,8 +22,8 @@ export class MediaRepository {
 	async findUpload(
 		uploadId: string,
 		username: string,
-	): Promise<UploadRecord | undefined> {
-		const rows = await this.db.execute<UploadRecord>(
+	): Promise<IUploadRecord | undefined> {
+		const rows = await this.db.execute<IUploadRecord>(
 			`SELECT upload_id AS "uploadId", username, request,
 			        snapshot_key AS "snapshotKey", status
 			   FROM media.upload WHERE upload_id = $1 AND username = $2`,

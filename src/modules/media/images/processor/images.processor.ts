@@ -1,4 +1,3 @@
-import { Inject } from '@nestjs/common';
 // Worker and Queues
 import { Processor, WorkerHost } from '@nestjs/bullmq';
 import { Job, UnrecoverableError } from 'bullmq';
@@ -17,10 +16,10 @@ import {
 	InternalError,
 } from '../../../../system/errors/index.js';
 import { WinstonLoggerService } from '../../../../system/logger/logger-service/winston-logger.service.js';
-import { MediaRepository } from '../../repository/media.repository.js';
 // Content services
-import { ArtworksService } from '../../../content/artworks/services/artworks.service.js';
+import { MediaService } from '../../services/media.service.js';
 import { ImagesService } from '../services/images.service.js';
+import { createImageXmp } from '../../helpers/create-xmp.helper.js';
 
 // Validators
 import { validateImageDimensions } from '../../validators/image-dimensions.validator.js';
@@ -28,9 +27,8 @@ import { validateImageDimensions } from '../../validators/image-dimensions.valid
 @Processor('media.upload-image', {})
 export class ProcessImageUploadProcessor extends WorkerHost {
 	constructor(
-		private readonly mediaRepository: MediaRepository,
+		private readonly mediaService: MediaService,
 		private readonly logger: WinstonLoggerService,
-		private readonly artworksService: ArtworksService,
 		private readonly imagesService: ImagesService,
 	) {
 		super();
@@ -53,19 +51,50 @@ export class ProcessImageUploadProcessor extends WorkerHost {
 		const image = parsedImage.data.data.data;
 
 		try {
+			// Get upload data from the repository
+			const uploadData = await this.mediaService.getUploadData(
+				image.uploadId,
+				image.username,
+			);
 			// Retrieve the parent entity data associated with this image
 			const entityOwnerData = await this.imagesService.getImageMetadata(
 				image.uploadId,
 				image.username,
 			);
+			if (!entityOwnerData) {
+				throw new BadRequestError(
+					`Unable to retrieve metadata for image ${image.uploadId}`,
+				);
+			}
 			// Load buffer
 			const buffer = await this.imagesService.getImageBuffer(
 				image.uploadId,
 				image.objectKey,
+				image.username,
 			);
+			if (!buffer) {
+				throw new BadRequestError(
+					`Unable to retrieve buffer for image ${image.uploadId}`,
+				);
+			}
 			// Validate image dimensions
-			const { width, height } = await validateImageDimensions(buffer);
+			await validateImageDimensions(buffer);
+
+			// Create XMP metadata for the image
+			const xmpMetadata = createImageXmp(entityOwnerData);
 			// Generate three image variants from the original buffer (small, medium, large)
+			const imageVariants = await this.imagesService.resizeImage(
+				buffer,
+				xmpMetadata,
+			);
+			// Save the image variants to the appropriate storage
+			for (const currentVariant of imageVariants) {
+				await this.imagesService.saveImage(
+					currentVariant.buffer,
+					currentVariant.imageSize,
+					uploadData,
+				);
+			}
 			this.logger.log(
 				`[Worker media.upload-image] Image saved successfully with ID: ${image.uploadId}`,
 			);

@@ -7,7 +7,8 @@ import { WinstonLoggerService } from '../../../../system/logger/logger-service/w
 import { ArtworksService } from '../../../content/artworks/services/artworks.service.js';
 import { MediaRepository } from '../../repository/media.repository.js';
 import { S3_CLIENT } from '../../s3-client/s3-client.service.js';
-import { createImageXmp, ImagesService } from './images.service.js';
+import { ImagesService } from './images.service.js';
+import { createImageXmp } from '../../helpers/create-xmp.helper.js';
 
 describe('image XMP metadata', () => {
 	it('escapes metadata and embeds the correct XMP structure in an image', async () => {
@@ -82,11 +83,26 @@ describe('image XMP metadata', () => {
 			],
 		}).compile();
 		await expect(
-			module.get(ImagesService).resizeImage(Buffer.alloc(0), {
-				title: 'Title',
-				author: 'Artist',
-				copyright: 'Rights',
-			}),
+			module.get(ImagesService).resizeImage(
+				Buffer.alloc(0),
+				`
+<x:xmpmeta xmlns:x="adobe:ns:meta/">
+  <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+    <rdf:Description rdf:about="" xmlns:dc="http://purl.org/dc/elements/1.1/">
+      <dc:creator>
+        <rdf:Seq>
+          <rdf:li>Jean Dupont</rdf:li>
+        </rdf:Seq>
+      </dc:creator>
+      <dc:rights>
+        <rdf:Alt>
+          <rdf:li xml:lang="x-default">© 2026 Tous droits réservés</rdf:li>
+        </rdf:Alt>
+      </dc:rights>
+    </rdf:Description>
+  </rdf:RDF>
+</x:xmpmeta>`,
+			),
 		).rejects.toBeInstanceOf(NotImplementedException);
 		await module.close();
 	});

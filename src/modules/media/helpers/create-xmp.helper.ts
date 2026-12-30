@@ -1,11 +1,7 @@
 import { BadRequestError } from '../../../system/errors/index.js';
 import { jsonToXMLConverter } from '../../../common/utils/jsonToXML.utils.js';
+import type { ImageMetadata } from '../schemas/image-metadata.schema.js';
 
-export interface ImageMetadata {
-	title: string;
-	author: string;
-	copyright: string;
-}
 export function createImageXmp(metadata: ImageMetadata): string {
 	for (const value of [metadata.title, metadata.author, metadata.copyright]) {
 		for (const character of value) {

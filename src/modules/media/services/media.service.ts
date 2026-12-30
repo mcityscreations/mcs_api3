@@ -1,4 +1,3 @@
-import { randomUUID } from 'node:crypto';
 import { Injectable, Inject } from '@nestjs/common';
 import {
 	CopyObjectCommand,
@@ -52,7 +51,7 @@ export class MediaService {
 		}
 
 		const { client, bucket } = this.s3Client.initialize();
-		const uploadId = randomUUID();
+		const uploadId = uuidv7();
 		const expiresIn = 300;
 		const command = new PutObjectCommand({
 			Bucket: bucket,
@@ -110,7 +109,7 @@ export class MediaService {
 					'Uploaded file size does not match the request.',
 				);
 			}
-			const snapshotKey = `upload-snapshots/${uploadId}/${randomUUID()}`;
+			const snapshotKey = `upload-snapshots/${uploadId}/${uuidv7()}`;
 			await client.send(
 				new CopyObjectCommand({
 					Bucket: bucket,
@@ -185,5 +184,13 @@ export class MediaService {
 		);
 		await this.mediaRepository.markQueued(uploadId);
 		return { status: 'queued' };
+	}
+
+	async getUploadData(uploadId: string, username: string) {
+		const upload = await this.mediaRepository.findUpload(uploadId, username);
+		if (!upload) {
+			throw new NotFoundError(`Upload data with ID ${uploadId} not found.`);
+		}
+		return upload;
 	}
 }
