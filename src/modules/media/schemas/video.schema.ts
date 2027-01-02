@@ -1,15 +1,17 @@
 import { z } from 'zod';
+import { EntityTypeSchema } from '../../content/taxonomy/entities/schemas/entity.schema.js';
+import { VideoResolutionSchema } from './video-resolution.schema.js';
 
 export const VideoSchema = z.object({
 	id: z.uuidv7(),
 	type: z.literal('video'),
 	mimeType: z.string(),
-	owner: z.enum(['artwork', 'product', 'project', 'article', 'exhibition']),
+	owner: EntityTypeSchema,
 	reference: z.string().describe('The reference of the owner entity'),
 	caption: z.string().optional(),
 	variants: z.array(
 		z.object({
-			resolution: z.enum(['2160p', '1440p', '1080p', '720p', '480p', '360p']),
+			resolution: VideoResolutionSchema,
 			bitrate: z.number().nonnegative(),
 			codec: z.string(),
 			fileSize: z.number().nonnegative(),

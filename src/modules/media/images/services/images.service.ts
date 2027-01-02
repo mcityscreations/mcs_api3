@@ -146,7 +146,7 @@ export class ImagesService {
 		const fileWebP = await sharp(file).keepXmp().webp().toBuffer();
 		const { client, bucket } = this.s3Client.initialize();
 		try {
-			await client.send(
+			const result = await client.send(
 				new PutObjectCommand({
 					Bucket: bucket,
 					Key: pathKey,
@@ -154,9 +154,12 @@ export class ImagesService {
 					ContentType: 'image/webp',
 				}),
 			);
-		} catch (error) {
+			this.logger.log(
+				`Successfully uploaded image ${pathKey} to S3: ${JSON.stringify(result)}`,
+			);
+		} catch (error: unknown) {
 			this.logger.error(
-				`Failed to upload image ${pathKey} to S3: ${getErrorMessage(error)}`,
+				`Failed to upload image ${pathKey} to S3: ${getErrorMessage(error)}, ${error instanceof Error ? JSON.stringify(error.stack) : ''}`,
 			);
 			throw new InternalError(`Failed to upload image ${pathKey} to S3.`);
 		}

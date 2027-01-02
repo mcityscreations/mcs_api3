@@ -1,10 +1,11 @@
 import { z } from 'zod';
+import { EntityTypeSchema } from '../../content/taxonomy/entities/schemas/entity.schema.js';
 
 export const ImageSchema = z.object({
 	id: z.uuidv7(),
 	type: z.literal('image'),
 	mimeType: z.string(),
-	owner: z.enum(['artwork', 'product', 'project', 'article', 'exhibition']),
+	owner: EntityTypeSchema,
 	reference: z.string().describe('The reference of the owner entity'),
 	caption: z.string().optional(),
 	rank: z.number().nonnegative().default(1),

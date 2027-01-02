@@ -1,5 +1,12 @@
 import { z } from 'zod';
 
+export const EntityTypeSchema = z.enum([
+	'artwork',
+	'project',
+	'article',
+	'exhibition',
+]);
+
 export const EntitySchema = z.object({
 	id: z.uuidv7(),
 	name: z.string(),
