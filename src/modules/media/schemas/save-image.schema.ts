@@ -8,11 +8,15 @@ export const SaveImageSchema = z.object({
 	mimeType: z.string(),
 	ownerType: EntityTypeSchema,
 	reference: z.string(),
-	imageSizeCode: z.enum(['sm', 'md', 'lg', 'thumbnail']).optional(),
-	width: z.number().nonnegative().optional(),
-	height: z.number().nonnegative().optional(),
-	fileSize: z.number().nonnegative().optional(),
-	storageKey: z.url().optional(),
+	variants: z.array(
+		z.object({
+			imageSizeCode: z.enum(['sm', 'md', 'lg', 'thumbnail']),
+			width: z.int().nonnegative(),
+			height: z.int().nonnegative(),
+			fileSize: z.int32().nonnegative(),
+			storageKey: z.url(),
+		}),
+	),
 	version: z.number().default(1),
 	captions: z.array(I18nSchema.omit({ slug: true })).optional(),
 });

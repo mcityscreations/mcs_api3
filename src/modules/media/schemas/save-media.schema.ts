@@ -6,3 +6,5 @@ export const SaveMediaSchema = z.discriminatedUnion('mediaType', [
 	SaveImageSchema,
 	SaveVideoSchema,
 ]);
+
+export type ISaveMedia = z.infer<typeof SaveMediaSchema>;

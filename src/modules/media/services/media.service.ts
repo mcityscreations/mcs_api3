@@ -21,6 +21,7 @@ import { JobDispatcher } from '../../../system/jobdispatcher/interfaces/jobdispa
 import { MediaRepository } from '../repository/media.repository.js';
 import { validateFileSize } from '../validators/file-size.validator.js';
 import { validateMimeType } from '../validators/mime-type.validator.js';
+import type { ISaveMedia } from '../schemas/save-media.schema.js';
 
 @Injectable()
 export class MediaService {
@@ -192,5 +193,16 @@ export class MediaService {
 			throw new NotFoundError(`Upload data with ID ${uploadId} not found.`);
 		}
 		return upload;
+	}
+
+	/** This method saves media information to the repository.
+	 * @param payload The media information to be saved.
+	 */
+	async saveMedia(payload: ISaveMedia): Promise<void> {
+		const idMedia =
+			payload.mediaType == 'image'
+				? await this.mediaRepository.saveImage(payload)
+				: undefined;
+		return idMedia;
 	}
 }
